@@ -16,6 +16,15 @@ FORMA_ES|EL|su|posesivo ambiguo: tambien ELLOS, TU (usted) y USTEDES
 FORMA_ES|ELLOS|su|posesivo ambiguo
 FORMA_ES|TU|su|posesivo ambiguo (usted)
 FORMA_ES|USTEDES|su|posesivo ambiguo
+FORMA_ES|NAVE|naves|plural
+FORMA_ES|CICLO|ciclos|plural
+FORMA_ES|MENSAJE|mensajes|plural
+FORMA_ES|ESTRELLA|estrellas|plural
+FORMA_ES|LUZ|luces|plural
+FORMA_ES|PAZ|paces|plural
+FORMA_ES|YO|me|clitico
+FORMA_ES|TU|te|clitico
+FORMA_ES|NOSOTROS|nos|clitico
 
 # Palabras gramaticales
 FUNCIONAL|el|ARTICLE
@@ -35,6 +44,8 @@ FUNCIONAL|no|NEGATION
 FUNCIONAL|y|CONJUNCTION
 FUNCIONAL|si|AFFIRMATION
 FUNCIONAL|ir|AUXILIARY
+FUNCIONAL|ninguna|ARTICLE
+FUNCIONAL|ninguno|ARTICLE
 
 # Numeros escritos (el normalizador los combina: "dos mil quince" = 2·1000 + 15)
 NUMERAL_ES|cero|0
