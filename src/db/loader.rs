@@ -11,9 +11,12 @@
 //! | DEDUCCION   | lengua, regla, posicion, forma, evidencia                |
 //! | FORMA_ES    | clave, palabra, nota                                     |
 //! | FUNCIONAL   | palabra, tipo                                            |
+//! | PERSONAL_A  | palabra                                                   |
 //! | NUMERAL_ES  | palabra, valor                                           |
 //! | DESINENCIA  | conjugacion, tiempo, persona, numero, terminacion, base  |
 //! | IRREGULAR   | forma, infinitivo, tiempo, persona, numero               |
+//! | VALENCIA    | clave semantica del verbo, tipo                          |
+//! | PRONOMBRE_ES| clave semantica, persona, numero, sujeto tacito          |
 //! | SENAL       | dia, voz, transcripcion, salida del decodificador        |
 //! | CORRECCION  | lengua, palabra, significado anterior, significado nuevo |
 //!
@@ -106,7 +109,7 @@ fn classify(text: &str) -> Option<&'static str> {
         Some("SIGNALS")
     } else if has(&["DEDUCCION"]) {
         Some("TEAM")
-    } else if has(&["FORMA_ES", "FUNCIONAL", "NUMERAL_ES", "DESINENCIA", "IRREGULAR"]) {
+    } else if has(&["FORMA_ES", "FUNCIONAL", "PERSONAL_A", "NUMERAL_ES", "DESINENCIA", "IRREGULAR", "VALENCIA", "PRONOMBRE_ES"]) {
         Some("SPANISH")
     } else if has(&["LEXICO", "NUMERO", "REGLA"]) {
         Some("MANUAL")
@@ -173,6 +176,15 @@ impl Ctx<'_> {
                 r.spanish_added += n;
                 Ok(())
             }
+            "PERSONAL_A" => {
+                let f = take(f, 2, 2)?;
+                let n = self
+                    .tx
+                    .execute("INSERT OR IGNORE INTO es_personal_a (word) VALUES (?1)", [f[1].to_lowercase()])
+                    .map_err(db)?;
+                r.spanish_added += n;
+                Ok(())
+            }
             "NUMERAL_ES" => {
                 let f = take(f, 3, 3)?;
                 let value = number(f[2], "el valor")?;
@@ -205,6 +217,46 @@ impl Ctx<'_> {
                         params![f[1].to_lowercase(), f[2].to_lowercase(), f[3], number(f[4], "la persona")?, f[5]],
                     )
                     .map_err(db)?;
+                r.spanish_added += n;
+                Ok(())
+            }
+            "VALENCIA" => {
+                let f = take(f, 3, 3)?;
+                let n = self
+                    .tx
+                    .execute(
+                        "INSERT OR REPLACE INTO es_verb_valence (semantic_key, valence)
+                         SELECT semantic_key, ?2 FROM concepts
+                          WHERE semantic_key = ?1 AND category = 'VERB'",
+                        params![f[1], f[2]],
+                    )
+                    .map_err(db)?;
+                if n == 0 {
+                    return Err(format!("el concepto verbal {} no existe; cargue primero el manual", f[1]));
+                }
+                r.spanish_added += n;
+                Ok(())
+            }
+            "PRONOMBRE_ES" => {
+                let f = take(f, 4, 5)?;
+                let tacit = match f[4] {
+                    "" => 0,
+                    "TACIT" => 1,
+                    other => return Err(format!("marca de sujeto tacito desconocida «{other}»")),
+                };
+                let n = self
+                    .tx
+                    .execute(
+                        "INSERT OR REPLACE INTO es_pronoun_agreement
+                             (semantic_key, person, number, tacit)
+                         SELECT semantic_key, ?2, ?3, ?4 FROM concepts
+                          WHERE semantic_key = ?1 AND category = 'PRONOUN'",
+                        params![f[1], number(f[2], "la persona")?, f[3], tacit],
+                    )
+                    .map_err(db)?;
+                if n == 0 {
+                    return Err(format!("el concepto pronominal {} no existe; cargue primero el manual", f[1]));
+                }
                 r.spanish_added += n;
                 Ok(())
             }
@@ -246,6 +298,18 @@ impl Ctx<'_> {
             )
             .map_err(db)?;
         if known {
+            if !note.is_empty() {
+                self.tx
+                    .execute(
+                        "UPDATE lexicon SET note = CASE
+                             WHEN note IS NULL OR note = '' THEN ?4
+                             WHEN instr(note, ?4) > 0 THEN note
+                             ELSE note || '; ' || ?4 END
+                          WHERE concept_id = ?1 AND language = ?2 AND word = ?3 AND valid_to IS NULL",
+                        params![concept, language, word, note],
+                    )
+                    .map_err(db)?;
+            }
             return Ok(false);
         }
         self.insert_word(concept, language, word, note)?;

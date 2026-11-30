@@ -2,4 +2,5 @@
 
 pub mod morphology;
 pub mod parser;
+pub mod sqlite_lexicon;
 pub mod token;

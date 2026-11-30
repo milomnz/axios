@@ -77,11 +77,35 @@ CREATE TABLE IF NOT EXISTS es_irregular_forms (
     PRIMARY KEY (form, infinitive)
 );
 
+-- Valencia sintactica de los verbos espanoles. El parser la usa para
+-- distinguir sujetos pospuestos de objetos sin escribir verbos en el codigo.
+CREATE TABLE IF NOT EXISTS es_verb_valence (
+    semantic_key TEXT PRIMARY KEY REFERENCES concepts(semantic_key),
+    valence      TEXT NOT NULL CHECK (valence IN ('INTRANSITIVE', 'TRANSITIVE', 'COPULAR'))
+);
+
+-- Concordancia de pronombres y forma elegida cuando el sujeto esta omitido.
+CREATE TABLE IF NOT EXISTS es_pronoun_agreement (
+    semantic_key TEXT NOT NULL REFERENCES concepts(semantic_key),
+    person       INTEGER NOT NULL CHECK (person BETWEEN 1 AND 3),
+    number       TEXT NOT NULL CHECK (number IN ('SG', 'PL')),
+    tacit        INTEGER NOT NULL DEFAULT 0 CHECK (tacit IN (0, 1)),
+    PRIMARY KEY (semantic_key, person, number)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_es_tacit_pronoun
+    ON es_pronoun_agreement(person, number) WHERE tacit = 1;
+
 -- Palabras gramaticales del español que no tienen traduccion propia.
 CREATE TABLE IF NOT EXISTS es_function_words (
     word        TEXT PRIMARY KEY,
     kind        TEXT NOT NULL CHECK (kind IN ('ARTICLE', 'PREPOSITION', 'NEGATION',
                                               'CONJUNCTION', 'AFFIRMATION', 'AUXILIARY'))
+);
+
+-- Preposiciones que introducen la perifrasis "ir a" o un objeto personal.
+-- Se separan de PREPOSITION para no confundir "a" con "de" o "en".
+CREATE TABLE IF NOT EXISTS es_personal_a (
+    word TEXT PRIMARY KEY
 );
 
 -- Señales recibidas. transcription es NULL cuando no hubo transcripcion
