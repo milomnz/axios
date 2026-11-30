@@ -8,6 +8,10 @@ generadores sin esperar al parser. Quien lo termine (Integrante 3) la completa
 y la ajusta. Si cambia la forma del árbol, avisar al Integrante 4 y anotarlo
 en la bitácora.
 
+**Estado tras el analizador (Integrante 3): la forma del árbol no cambió.**
+El parser (`src/frontend/parser.rs`, gramática en `docs/bnf.md`) produce
+exactamente estos tipos. Falta conectarlo al léxico SQLite y a `translate`.
+
 ## Qué hay hecho
 
 - `Ir`: `Sentence(SemanticSentence)` o `Question(SemanticQuestion)`.
@@ -32,22 +36,53 @@ en la bitácora.
    mayor que uno. Kethari pone `-esh` incluso con número; Ozh nunca marca plural.
 6. El complemento de "ser" ("Es el una criatura") va en `object`.
 
-## Lo que falta por completar (Integrante 3)
+### Aclaraciones del analizador (Integrante 3)
 
-- Producir el árbol desde los tokens del corrector, con el parser descendente
-  recursivo y la BNF documentada.
-- Completar el sujeto omitido a partir de la morfología verbal.
-- Decidir dónde queda un posesivo cuando el poseedor es un sustantivo
-  ("el planeta de ellos"). Hoy solo se admite un pronombre.
-- Preguntas con "cuántos" sobre el sujeto y sobre el objeto: verificar que la
-  forma `Quantity::Unknown` alcanza.
-- Oraciones con más de un verbo, o con complementos que no sean sujeto ni
-  objeto (lugar, tiempo). No están en las 21 señales, pero pueden llegar en
-  las preguntas de la sustentación.
-- Quién es el sujeto de la oración cuando llega una pregunta con "a quién"
-  ("¿A quién escuchan ustedes?" -> `QUIEN` como objeto).
-- Números: el normalizador entrega el valor entero; la conversión a cifras de
-  cada lengua la hace el generador.
+7. Sujeto omitido, según persona y número del verbo: 1ª singular `YO`,
+   2ª singular `TU`, 3ª singular `EL`, 1ª plural `NOSOTROS`, 2ª plural `USTEDES`,
+   3ª plural `ELLOS`.
+8. Si una forma verbal admite varias lecturas que concuerdan con el sujeto
+   (por ejemplo "enviamos", presente o pasado), se elige presente antes que
+   pasado antes que futuro. Con "quién" el verbo concuerda en 3ª singular.
+9. `un` y `una` son artículos: se descartan y no dejan cantidad (señal 1 de
+   Ozh: "un mensaje" se transcribe sin número). `uno` y las cifras sí son cantidad.
+10. `ninguna` y `ninguno` se descartan; la negación va en `negated`.
+11. Los pronombres átonos `nos`, `te` y `me` van en `object` ("nos escuchan").
+    `los` y `las` solo se aceptan duplicados con `a + pronombre`
+    ("no los vimos a ustedes"); en ese caso el objeto es el pronombre.
+12. `su`: el poseedor sigue al sujeto si este es un pronombre entre `EL`,
+    `ELLOS`, `TU` o `USTEDES`; en cualquier otro caso es `USTEDES`.
+13. Tras el verbo, la valencia del verbo decide si un sintagma nominal es
+    sujeto (intransitivo o copulativo) u objeto (transitivo).
+14. "Quién" es el sujeto, salvo con "a quién" o con "ser", donde es objeto.
+
+Las decisiones 7 a 12 están en `docs/bitacora.md` con su prueba.
+
+## Estado de lo que faltaba (Integrante 3)
+
+- Producir el árbol desde los tokens del corrector: **hecho** en el parser,
+  con la BNF en `docs/bnf.md`. Pendiente: conectar el léxico real y `translate`.
+- Completar el sujeto omitido a partir de la morfología verbal: **hecho**
+  (regla 7). Depende de la tabla de personas de los pronombres.
+- Posesivo cuando el poseedor es un sustantivo ("el planeta de ellos"):
+  **fuera de alcance**. El IR solo admite un pronombre; el parser responde con
+  un error explicado. Pendiente: "de + pronombre" ("la nave de ustedes").
+- Preguntas con "cuántos" sobre el sujeto y sobre el objeto: **verificado**.
+  `Quantity::Unknown` alcanza (pares "¿Cuántas naves llegaron?" y "¿Cuántos ciclos esperarán?").
+- Oraciones con más de un verbo o con complementos de lugar y tiempo:
+  **fuera de alcance**. El parser responde con un error que indica la posición
+  y explica el motivo.
+- "A quién" ("¿A quién escuchan ustedes?" -> `QUIEN` como objeto): **hecho**.
+- Números: sin cambios. El normalizador entrega el valor entero y la
+  conversión a cifras de cada lengua la hace el generador.
+
+## Pendientes con el Integrante 4
+
+Tres pares de `tests/pares_tests.rs` no coinciden con la gramática documentada:
+
+- "Llegó una nave": `una` es artículo, no cantidad 1.
+- "¿Dónde están las naves?": el plural no está marcado, y Kethari exige `-esh`.
+- "Enviamos dos mensajes": "enviamos" es ambiguo; el parser da presente.
 
 ## Ejemplos
 
@@ -56,3 +91,6 @@ en la bitácora.
 
 "¿Cuándo llegan?" ->
 `Question { sentence: { Present, VENIR, subject: ELLOS }, adjunct: CUANDO }`
+
+"¿Quién es usted?" ->
+`Question { sentence: { Present, SER, subject: TU, object: Wh(QUIEN) }, adjunct: None }`
