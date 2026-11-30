@@ -1015,6 +1015,18 @@ mod tests {
     }
 
     #[test]
+    fn a_quien_escuchan_ustedes_deja_quien_como_objeto() {
+        let r = run(&["¿", "a", "quien", "escuchan", "ustedes", "?"]).unwrap();
+        let s = sentence(
+            Tense::Present,
+            "ESCUCHAR",
+            pron("USTEDES"),
+            Some(Argument::Wh("QUIEN".to_string())),
+        );
+        assert_eq!(r, question(s, None));
+    }
+
+    #[test]
     fn palabra_desconocida_da_error_con_posicion() {
         let e = run(&["queremos", "zzz"]).unwrap_err();
         assert!(e.message.contains("zzz"), "{}", e);
