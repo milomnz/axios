@@ -229,3 +229,123 @@
 **Decisión.** (b). La condición 3 de Axios es no inventar y las reglas del español viven en la base; agregar artículos o tildes por código sería escribir reglas fuera de ella. El resultado es español comprensible pero sin pulir ("¿Quien envio mensaje?").
 
 **Prueba.** `tests/reverse_tests.rs`.
+
+## 2026-11-28 · Integrante 3 · Datos morfológicos del español fuera del código
+
+**Problema.** El analizador debe reconocer presente, pasado y futuro de los verbos conocidos, incluidas formas irregulares, pero el enunciado prohíbe escribir el léxico o las reglas dentro del código fuente y exige incorporar cambios sin recompilar.
+
+**Opciones.** (a) Programar una función distinta para conjugar cada verbo. (b) Leer de SQLite las desinencias regulares, las formas irregulares y los infinitivos vigentes mediante un contrato independiente del almacenamiento.
+
+**Decisión.** (b). `VerbLexicon` separa el algoritmo morfológico de su fuente de datos. Las desinencias indican conjugación, tiempo, persona, número y si se agregan a la raíz o al infinitivo; las excepciones se consultan como formas irregulares. De este modo la morfología no contiene la lista de verbos del manual y una forma nueva puede cargarse como dato.
+
+**Prueba.** `irregular_futuro`, `regular_pasado`, `futuro_regular_sobre_el_infinitivo`, `forma_regular_invalida_si_hay_irregular` e `is_known_form_acepta_infinitivos_y_conjugadas` en `src/frontend/morphology.rs`.
+
+## 2026-11-28 · Integrante 3 · Conservar las lecturas morfológicas ambiguas
+
+**Problema.** Al normalizar sin tildes, formas diferentes pueden quedar escritas igual. Por ejemplo, `envio` puede representar presente en primera persona (`envío`) o pasado en tercera persona (`envió`), y `-amos` puede pertenecer al presente o al pasado.
+
+**Opciones.** (a) Elegir un tiempo dentro del analizador morfológico. (b) Devolver todas las lecturas válidas y dejar que el parser use la concordancia y el contexto para escoger.
+
+**Decisión.** (b). `morphology::analyze` devuelve una lista de análisis. El parser descarta las lecturas que no concuerdan con el sujeto; si todavía quedan varias, prefiere presente, luego pasado y finalmente futuro. Esta preferencia es necesaria porque, sin tildes ni contexto adicional, algunas frases no tienen una solución única. En particular, `enviamos` se interpreta como presente por defecto; los pares que exijan pasado deben usar una forma no ambigua o documentar otra decisión.
+
+**Prueba.** `envio_sin_tilde_tiene_dos_lecturas` en `src/frontend/morphology.rs`, `quien_envio_el_mensaje_elige_el_pasado_por_concordancia` y `te_escucho_prefiere_el_presente_y_el_clitico_es_objeto` en `src/frontend/parser.rs`.
+
+## 2026-11-28 · Integrante 3 · Futuro perifrástico con «ir a»
+
+**Problema.** El expediente exige reconocer tanto el futuro simple como expresiones del tipo `van a llegar`. El verbo conjugado de la perífrasis es `ir`, pero el concepto que se debe enviar es `VENIR` y no el auxiliar.
+
+**Opciones.** (a) Entregar `IR` como verbo principal y dejar la conversión al generador. (b) Reconocer en el parser la secuencia auxiliar + preposición + infinitivo y producir directamente el verbo principal en futuro.
+
+**Decisión.** (b). El léxico identifica qué infinitivo actúa como auxiliar y qué palabra es la preposición de la construcción. La persona y el número se toman de la forma conjugada del auxiliar; el infinitivo final aporta el verbo semántico. El IR queda así independiente de la forma particular usada en español.
+
+**Prueba.** `van_a_llegar_es_futuro_tercera_plural` en `src/frontend/morphology.rs` y `van_a_llegar_es_futuro` en `src/frontend/parser.rs`.
+
+## 2026-11-28 · Integrante 3 · Asignación de sujeto y objeto mediante la valencia
+
+**Problema.** En español el sujeto puede aparecer antes o después del verbo, y un sintagma nominal posterior no siempre es objeto: `Queremos paz` contiene un objeto, mientras que `Llegaron quince naves` contiene un sujeto pospuesto.
+
+**Opciones.** (a) Tratar siempre el primer sintagma como sujeto y el segundo como objeto. (b) Combinar posición, preposición, concordancia y valencia del verbo: intransitiva, transitiva o copulativa.
+
+**Decisión.** (b). Un constituyente anterior al verbo se propone como sujeto. Después del verbo, los transitivos reciben objeto, los intransitivos reciben sujeto y los copulativos separan sujeto y complemento. La valencia debe proceder del léxico, no de comparaciones con verbos escritos dentro del parser. Los interrogativos nominales ocupan el hueco correspondiente con las mismas reglas.
+
+**Prueba.** `queremos_paz`, `cuantas_naves_llegaron_es_el_sujeto`, `cuantos_ciclos_esperaran_es_el_objeto`, `es_el_una_criatura_distingue_el_pronombre_del_articulo` y `a_quien_escuchan_ustedes_deja_quien_como_objeto` en `src/frontend/parser.rs`.
+
+## 2026-11-28 · Integrante 3 · Pronombre para el sujeto omitido
+
+**Problema.** El español permite omitir el sujeto, pero Kethari y Ozh lo exigen. Una frase como `¿Cuándo llegan?` debe producir un sujeto explícito en el IR antes de llegar a los generadores.
+
+**Opciones.** (a) Dejar `subject = None` y hacer que cada generador adivine el sujeto. (b) Completarlo en el parser con la persona y el número obtenidos del verbo y una correspondencia consultada al léxico.
+
+**Decisión.** (b). El parser completa el sujeto una sola vez para que ambos generadores reciban la misma interpretación. Se usan `YO`, `TU`, `EL`, `NOSOTROS`, `USTEDES` y `ELLOS` para primera, segunda y tercera persona singular y plural respectivamente. Por tanto, una tercera persona plural omitida se representa como `ELLOS`.
+
+**Prueba.** `cuando_llegan_completa_el_sujeto_omitido`, `queremos_paz` y `van_a_llegar_es_futuro` en `src/frontend/parser.rs`.
+
+## 2026-11-28 · Integrante 3 · «un» y «una» como artículos, no como cantidad
+
+**Problema.** `un` y `una` pueden aparecer dentro de numerales compuestos, pero también son artículos. Si siempre se convierten en el número uno, `Llegó una nave` produciría una cantidad que las señales no respaldan: la señal 1 de Ozh traduce `un mensaje` como `vesh`, sin `ois`.
+
+**Opciones.** (a) Convertir todo `un` o `una` en `Number(1)`. (b) Conservarlos como artículos cuando están sueltos y convertirlos únicamente como parte de un numeral que el normalizador haya reconocido; `uno` y la cifra `1` sí son cantidades explícitas.
+
+**Decisión.** (b). El parser descarta los artículos porque ninguna de las dos lenguas alienígenas los posee. La distinción debe conservarse desde el normalizador y el lexer: un artículo llega como palabra y una cantidad ya reconocida llega como token numérico.
+
+**Prueba.** `es_el_una_criatura_distingue_el_pronombre_del_articulo` en `src/frontend/parser.rs`. La señal 1 de Ozh (`ʔoka dra zi ʔenka vesh`) es la evidencia lingüística de la decisión.
+
+## 2026-11-28 · Integrante 3 · Negación indefinida con «ninguno» y «ninguna»
+
+**Problema.** En `No vimos ninguna nave`, `ninguna` no expresa la cantidad numérica cero en las señales: la salida de Ozh contiene `gor` sin cifra. Tampoco debe perderse el hecho de que la oración es negativa.
+
+**Opciones.** (a) Convertir `ninguna` en cantidad exacta cero. (b) Tratarla como determinante sin cantidad, descartarla del sintagma y exigir que el núcleo verbal esté negado.
+
+**Decisión.** (b). El IR conserva `negated = true` y deja la nave sin cantidad. Esto coincide con la señal registrada y evita inventar una representación numérica que no aparece en ella. `ninguno` y `ninguna` se cargan como palabras funcionales, no como números.
+
+**Prueba.** La regla está documentada en `docs/bnf.md` y los datos correspondientes están en `data/espanol_base.txt`; el par `No vimos ninguna nave` de `tests/pares_tests.rs` fija el IR y las salidas esperadas. Queda pendiente una prueba directa del parser cuando el flujo normalizador/lexer esté integrado.
+
+## 2026-11-28 · Integrante 3 · Clíticos como objetos y rechazo de referentes desconocidos
+
+**Problema.** Los pronombres átonos `me`, `te` y `nos` funcionan como objetos. En cambio, formas sin tilde como `los`, `las` y `la` también pueden ser artículos, y en una frase aislada el sistema no siempre sabe a quién representan.
+
+**Opciones.** (a) Elegir siempre un pronombre posible. (b) Usar el contexto sintáctico: reconocer los clíticos inequívocos como objetos y aceptar `los`/`las`/`la` solamente cuando una construcción duplicada `a + pronombre` identifica el referente; en otro caso, rechazar con una explicación.
+
+**Decisión.** (b). `te escucho` produce `TU` como objeto. En `no los vimos a ustedes`, el complemento explícito identifica el objeto como `USTEDES` y evita duplicarlo en el IR. Si el referente no puede demostrarse, el parser no lo inventa.
+
+**Prueba.** `te_escucho_prefiere_el_presente_y_el_clitico_es_objeto` en `src/frontend/parser.rs`. La señal 4 de Kethari (`anir ulesh nukorok`) respalda la resolución de `no los vimos a ustedes`. Queda pendiente una prueba directa de ese caso al integrar los tokens del lexer.
+
+## 2026-11-28 · Integrante 3 · Cómo se reconoce una pregunta
+
+**Problema.** Las entradas pueden llegar sin `¿`, sin `?` o sin ambos signos. El parser debe distinguir preguntas de afirmaciones sin depender exclusivamente de una puntuación que el funcionario puede omitir.
+
+**Opciones.** (a) Exigir siempre los dos signos. (b) Considerar pregunta toda entrada con al menos un signo de interrogación o con un interrogativo inicial; sin signos ni interrogativo, tratarla como afirmación.
+
+**Decisión.** (b). El parser acepta apertura, cierre, ambos o ninguno y marca como pregunta la presencia de `qué`, `cuándo`, `dónde`, `cuántos` o `quién` en la construcción interrogativa. Esto tolera las entradas incompletas descritas por el expediente sin convertir arbitrariamente una afirmación en pregunta.
+
+**Prueba.** `cuando_llegan_completa_el_sujeto_omitido`, `quien_envio_el_mensaje_elige_el_pasado_por_concordancia` y `a_quien_escuchan_ustedes_deja_quien_como_objeto` en `src/frontend/parser.rs`; la producción formal está en `docs/bnf.md`.
+
+## 2026-11-28 · Integrante 3 · Resolución provisional del posesivo «su»
+
+**Problema.** Al quitar tildes y género, `su` puede corresponder a `EL`, `ELLOS`, `TU` en tratamiento de usted o `USTEDES`. El expediente exige posesivos, pero no aporta una señal que desambigüe esas lecturas.
+
+**Opciones.** (a) Rechazar siempre `su` por ambiguo. (b) Elegir al sujeto cuando su clave está entre los poseedores posibles y, si no coincide, usar `USTEDES` como destinatario por defecto. (c) Extender el IR para conservar varios poseedores posibles.
+
+**Decisión.** Se implementó provisionalmente (b) para poder producir un IR único con el contrato actual: `visitaron su mundo` asigna el mundo a `ELLOS`. Esta decisión no está demostrada por el manual ni por las señales y deberá revisarse con el equipo antes de la entrega. Si se aplica estrictamente la condición de no inventar, debe sustituirse por (a) o por (c).
+
+**Prueba.** `su_sigue_al_sujeto_omitido` en `src/frontend/parser.rs` demuestra el comportamiento actual; no demuestra que la interpretación lingüística sea la única correcta.
+
+## 2026-11-30 · Integrante 3 · Límite de cantidades y errores con posición
+
+**Problema.** El expediente solo exige cantidades entre 0 y 9.999 y pide tokens con posición exacta. El parser no debe aceptar silenciosamente una cantidad fuera de alcance ni devolver un error sin indicar dónde ocurrió.
+
+**Opciones.** (a) Recortar o aceptar cualquier valor y dejar el fallo a los generadores. (b) Rechazar en el parser toda cantidad superior a 9.999 y asociar cada error al `Span` del token responsable.
+
+**Decisión.** (b). El error se produce antes de construir el IR, por lo que ninguna salida inválida llega a los generadores. Las palabras desconocidas, problemas de concordancia y estructuras incompletas también conservan línea y columna para explicar por qué la entrada no pudo traducirse.
+
+**Prueba.** `palabra_desconocida_da_error_con_posicion` en `src/frontend/parser.rs`; la validación de 9.999 está en `parse_sn`. Queda pendiente una prueba extremo a extremo de cantidad fuera de rango, porque el contrato actual de `TokenKind::Number(u16)` y el normalizador deben acordar dónde rechazarla primero.
+
+## 2026-11-30 · Integrante 3 · Adaptador SQLite como instantánea del léxico vigente
+
+**Problema.** La morfología y el parser dependen de los contratos `VerbLexicon` y `GrammarLexicon`, pero consultar SQLite dentro de cada método ocultaría errores porque esos traits no devuelven `Result`. Además, la valencia, la concordancia pronominal y la preposición `a` no estaban representadas de forma inequívoca en la base.
+
+**Opciones.** (a) Consultar SQLite en cada método y convertir silenciosamente cualquier error en una lista vacía. (b) Cargar antes del análisis una instantánea validada de todos los datos vigentes y ejecutar el parser sobre ella. (c) Escribir las palabras y correspondencias faltantes directamente en Rust.
+
+**Decisión.** (b). `SqliteGrammarLexicon::load` realiza todas las consultas al comienzo y devuelve un error si la base no puede leerse. La instantánea contiene desinencias, irregulares, infinitivos, clases de palabra, auxiliares, `a` personal, valencias y concordancia de pronombres. Se añadieron datos cargables `VALENCIA`, `PERSONAL_A` y `PRONOMBRE_ES`; así el adaptador no decide por cadenas de verbos o pronombres escritas en el código.
+
+**Prueba.** `morfologia_lee_desinencias_e_irregulares_de_sqlite`, `clases_reales_conservan_plural_posesivo_y_clitico`, `parser_funciona_con_el_adaptador_sqlite` y `preposicion_personal_no_se_confunde_con_otras_preposiciones` en `src/frontend/sqlite_lexicon.rs`.
