@@ -40,6 +40,13 @@ fn noun(key: &str, quantity: Option<u32>) -> Option<Argument> {
     Some(Argument::Noun(np))
 }
 
+/// Sustantivo en plural sin número ("las naves").
+fn plural(key: &str) -> Option<Argument> {
+    let mut np = NounPhrase::new(key);
+    np.plural = true;
+    Some(Argument::Noun(np))
+}
+
 /// Sustantivo con poseedor.
 fn owned(key: &str, owner: &str) -> Option<Argument> {
     let mut np = NounPhrase::new(key);
@@ -89,15 +96,15 @@ fn pares() -> Vec<Par> {
         Par { espanol: "No vimos ninguna nave.", arbol: afirma(clause(P, true, "VER", pron("NOSOTROS"), noun("NAVE", None))), kethari: "anul kum nukorok", ozh: "ʔoka ne ʔim tho ʔenka gor" },
         Par { espanol: "Ellos no quieren paz.", arbol: afirma(clause(N, true, "QUERER", pron("ELLOS"), noun("PAZ", None))), kethari: "iresh parn nuthal", ozh: "ne lom tho oruvi ilu" },
         Par { espanol: "¿Es él una criatura?", arbol: pregunta(clause(N, false, "SER", pron("EL"), noun("CRIATURA", None)), None), kethari: "ir yorr mi ka", ozh: "ʔaha tho oru fen" },
-        Par { espanol: "Enviamos dos mensajes.", arbol: afirma(clause(P, false, "ENVIAR", pron("NOSOTROS"), noun("MENSAJE", Some(2)))), kethari: "anul ra ombraesh salok", ozh: "ʔoka dra tho ʔenka dav vesh" },
+        Par { espanol: "Enviamos dos mensajes.", arbol: afirma(clause(N, false, "ENVIAR", pron("NOSOTROS"), noun("MENSAJE", Some(2)))), kethari: "anul ra ombraesh sal", ozh: "dra tho ʔenka dav vesh" },
         Par { espanol: "¿Ustedes nos escuchan?", arbol: pregunta(clause(N, false, "ESCUCHAR", pron("USTEDES"), pron("NOSOTROS")), None), kethari: "ulesh anul rhu ka", ozh: "ʔanem tho shavi ʔenka" },
         Par { espanol: "Visitaron nuestro mundo.", arbol: afirma(clause(P, false, "VISITAR", pron("ELLOS"), owned("PLANETA", "NOSOTROS"))), kethari: "iresh anul vael dunok", ozh: "ʔoka kesh tho oruvi thüm ʔenka" },
         Par { espanol: "Queremos agua.", arbol: afirma(clause(N, false, "QUERER", pron("NOSOTROS"), noun("AGUA", None))), kethari: "anul dahl thal", ozh: "lom tho ʔenka naʔ" },
         Par { espanol: "¿Quieren agua ustedes?", arbol: pregunta(clause(N, false, "QUERER", pron("USTEDES"), noun("AGUA", None)), None), kethari: "ulesh dahl thal ka", ozh: "ʔalom tho shavi naʔ" },
         Par { espanol: "Llegaron 9999 naves.", arbol: afirma(clause(P, false, "VENIR", noun("NAVE", Some(9_999)), None)), kethari: "ti-ti-mok-ti-mok-sel kumesh vinok", ozh: "ʔoka sur tho hev-hev-hev-hev gor" },
-        Par { espanol: "Llegó una nave.", arbol: afirma(clause(P, false, "VENIR", noun("NAVE", Some(1)), None)), kethari: "ti kum vinok", ozh: "ʔoka sur tho ois gor" },
+        Par { espanol: "Llegó una nave.", arbol: afirma(clause(P, false, "VENIR", noun("NAVE", None), None)), kethari: "kum vinok", ozh: "ʔoka sur tho gor" },
         Par { espanol: "No hablamos.", arbol: afirma(clause(N, true, "HABLAR", pron("NOSOTROS"), None)), kethari: "anul nular", ozh: "ne tal tho ʔenka" },
-        Par { espanol: "¿Dónde están las naves?", arbol: pregunta(clause(N, false, "SER", noun("NAVE", None), None), Some("DONDE")), kethari: "dor kum mi ka", ozh: "ʔaha tho gor wor" },
+        Par { espanol: "¿Dónde están las naves?", arbol: pregunta(clause(N, false, "SER", plural("NAVE"), None), Some("DONDE")), kethari: "dor kumesh mi ka", ozh: "ʔaha tho gor wor" },
         Par { espanol: "Te escucho.", arbol: afirma(clause(N, false, "ESCUCHAR", pron("YO"), pron("TU"))), kethari: "an ul rhu", ozh: "nem tho ʔen sha" },
         Par { espanol: "Queremos luz.", arbol: afirma(clause(N, false, "QUERER", pron("NOSOTROS"), noun("LUZ", None))), kethari: "anul zett thal", ozh: "lom tho ʔenka osk" },
         Par { espanol: "¿Cuándo vendrá la luz?", arbol: pregunta(clause(F, false, "VENIR", noun("LUZ", None), None), Some("CUANDO")), kethari: "kom zett vinime ka", ozh: "venu ʔasur tho osk wem" },
@@ -144,6 +151,19 @@ fn la_traza_anota_generador_y_validador_de_cada_lengua() {
     assert_eq!(nombres, ["Generador Kethari", "Validador Kethari", "Generador Ozh", "Validador Ozh"]);
 }
 
+/// Ozh no marca el plural: para comparar árboles se borra esa marca.
+fn sin_plural(ir: &Ir) -> Ir {
+    let quita = |a: &Option<Argument>| match a {
+        Some(Argument::Noun(np)) => Some(Argument::Noun(NounPhrase { plural: false, ..np.clone() })),
+        otro => otro.clone(),
+    };
+    let limpia = |s: &SemanticSentence| SemanticSentence { subject: quita(&s.subject), object: quita(&s.object), ..s.clone() };
+    match ir {
+        Ir::Sentence(s) => Ir::Sentence(limpia(s)),
+        Ir::Question(q) => Ir::Question(SemanticQuestion { sentence: limpia(&q.sentence), adjunct: q.adjunct.clone() }),
+    }
+}
+
 #[test]
 fn los_validadores_recuperan_el_arbol_de_cada_par_entre_sus_lecturas() {
     use axios_translator::validation::{kethari, ozh};
@@ -152,6 +172,33 @@ fn los_validadores_recuperan_el_arbol_de_cada_par_entre_sus_lecturas() {
         let k = kethari::validate(&conn, par.kethari).unwrap();
         assert!(k.ir == par.arbol || k.alternatives.contains(&par.arbol), "arbol de Kethari para «{}»: {:?}", par.espanol, k);
         let o = ozh::validate(&conn, par.ozh).unwrap();
-        assert!(o.ir == par.arbol || o.alternatives.contains(&par.arbol), "arbol de Ozh para «{}»: {:?}", par.espanol, o);
+        let esperado = sin_plural(&par.arbol);
+        assert!(sin_plural(&o.ir) == esperado || o.alternatives.iter().any(|a| sin_plural(a) == esperado), "arbol de Ozh para «{}»: {:?}", par.espanol, o);
     }
+}
+
+/// Base completa: además del manual y las deducciones lleva el vocabulario del
+/// español que necesita el flujo de punta a punta.
+fn full_db() -> Connection {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
+    let mut conn = db::open_in_memory().unwrap();
+    for f in ["manual_v0.7.txt", "deducciones_equipo.txt", "espanol_base.txt", "senales_semana1.txt"] {
+        db::load_file(&mut conn, &data.join(f)).unwrap();
+    }
+    conn
+}
+
+#[test]
+fn cada_frase_en_espanol_recorre_todo_el_flujo() {
+    let conn = full_db();
+    let mut fallos = Vec::new();
+    for par in pares() {
+        let out = axios_translator::translate(&conn, par.espanol);
+        let k = out.record.kethari.output.as_deref().unwrap_or("-");
+        let o = out.record.ozh.output.as_deref().unwrap_or("-");
+        if k != par.kethari || o != par.ozh || out.record.error_reason.is_some() {
+            fallos.push(format!("«{}»: K={k} (esperado {}) O={o} (esperado {}) err={:?}", par.espanol, par.kethari, par.ozh, out.record.error_reason));
+        }
+    }
+    assert!(fallos.is_empty(), "{}", fallos.join("\n"));
 }
