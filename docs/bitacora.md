@@ -388,3 +388,16 @@
 **Decision.** (b). Respeta la regla de no codificar vocabulario en Rust, nunca altera palabras validas ni numeros, y reacciona automaticamente a cargas nuevas (`cargar senales_semana2.txt`).
 
 **Prueba.** `corrector_con_sqlite_no_altera_validas_y_corrige_errores` y `corrector_incorpora_cambios_de_semana2_sin_recompilar` en `tests/frontend_int2_tests.rs`.
+
+## 2026-12-01 · Integrante 4 · Tres pares que el parser resuelve distinto a mis árboles a mano
+
+**Problema.** Al conectar el parser con los generadores, tres de los 30 pares escritos a mano no coincidían con lo que sale de punta a punta: «Llegó una nave», «¿Dónde están las naves?» y «Enviamos dos mensajes».
+
+**Opciones.** (a) Forzar al parser para que dé lo que yo había supuesto. (b) Corregir mis pares donde el parser sigue lo que dicen el manual y la gramática.
+
+**Decisión.** (b) en los tres casos.
+- «una nave»: `una` es artículo y no cantidad; la señal 1 de Ozh transcribe «un mensaje» sin número. Salen `kum vinok` y `ʔoka sur tho gor`.
+- «las naves»: el plural gramatical sí se marca y Kethari lo exige, así que sale `kumesh`. Ozh no marca plural, por eso al comparar árboles se ignora esa marca.
+- «enviamos»: es igual en presente y en pasado. El parser prefiere el presente (regla 8 de `docs/arbol_ir.md`), así que el par queda en presente. Quien quiera el pasado debe escribir «enviamos ayer» o usar otra forma, y eso hoy queda fuera de alcance.
+
+**Prueba.** `cada_frase_en_espanol_recorre_todo_el_flujo` en `tests/pares_tests.rs` pasa las 30 frases por `translate` y compara con las dos traducciones esperadas.
