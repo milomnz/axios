@@ -11,15 +11,15 @@ pertenece cada palabra. Fuente de cada categoría:
 | Terminal | Qué es | Fuente en la BD |
 |---|---|---|
 | `PRON` | yo, tú/usted, él, nosotros, ustedes, ellos | `concepts.category = PRONOUN` y sus formas en `lexicon` / `FORMA_ES` |
-| `SUST` | sustantivo (singular o plural) | `NOUN`; el plural requiere formas o regla en datos (pendiente) |
+| `SUST` | sustantivo (singular o plural) | `NOUN`; las formas plurales están cargadas en `espanol_base.txt` |
 | `V`, `V_INF` | verbo conjugado / infinitivo | `VERB` + `es_verb_endings` + `es_irregular_forms` |
 | `WH_ADV` | cuándo, dónde | `INTERROGATIVE` (`CUANDO`, `DONDE`) |
 | `WH_QUIEN`, `WH_QUE`, `WH_CUANTOS` | interrogativos nominales | `INTERROGATIVE` (`QUIEN`, `QUE`, `CUANTOS`) |
 | `NUMERO` | cantidad 0..9999 | token `Number(u16)` del normalizador |
 | `ART`, `NEG`, `PREP_A`, `AUX_IR` | artículo, "no", "a", "ir" | `es_function_words` (ARTICLE, NEGATION, PREPOSITION, AUXILIARY) |
 | `POSS` | mi, tu, su, nuestro... | `FORMA_ES` con nota «posesivo» |
-| `CLITICO` | nos, te, me; `los`/`las`/`la` solo cuando sigue `a + PRON` | `nos`, `te`, `me` **pendientes**: líneas `FORMA_ES` con nota «clitico». `los`/`la`/`las` ya existen como `ARTICLE` |
-| `NINGUNO` | ninguno, ninguna | **pendiente**: línea `FUNCIONAL\|ninguna\|ARTICLE` (sin cambiar el esquema; el parser exige `NEG`) |
+| `CLITICO` | nos, te, me; `los`/`las`/`la` solo cuando sigue `a + PRON` | `FORMA_ES` con nota «clitico»; `los`/`la`/`las` también existen como `ARTICLE` |
+| `NINGUNO` | ninguno, ninguna | `es_negative_determiners`; el parser exige `NEG` |
 | `QOPEN`, `QCLOSE`, `EOF` | ¿  ?  fin | `TokenKind` |
 
 ## Gramática
@@ -87,7 +87,8 @@ La gramática solo agrupa. Los papeles sujeto/objeto se asignan al terminar la o
 ### Poseedor de `su`
 
 `su` sigue al sujeto de la oración si este es `EL`, `ELLOS`, `TU` o `USTEDES`; en cualquier otro
-caso es `USTEDES`. Ningún par lo usa todavía: faltan pruebas propias.
+caso es `USTEDES`. La convención sigue siendo provisional, pero ya está cubierta
+por la prueba integral `posesivo_cantidad_plural_e_interrogativo_se_conservan`.
 
 ## Homógrafos y lecturas ambiguas (sin tildes)
 

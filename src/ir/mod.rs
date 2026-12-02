@@ -7,8 +7,8 @@
 //! `semantic_key` de la tabla `concepts` ("VENIR", "NAVE", "NOSOTROS"), y cada
 //! generador la busca en el léxico.
 //!
-//! Estado: primera versión, a la espera de que el analizador del español la
-//! complete. Lo que falta está en `docs/arbol_ir.md`.
+//! El parser español produce este contrato sin adaptaciones intermedias; las
+//! decisiones y límites vigentes están documentados en `docs/arbol_ir.md`.
 
 /// Tiempo verbal. "Van a llegar" ya llega aquí como `Future`: la perífrasis
 /// `ir + a + infinitivo` la resuelve la morfología, no los generadores.

@@ -3,14 +3,9 @@
 Contrato entre el analizador sintáctico del español (Integrante 3) y los
 generadores de Kethari y Ozh (Integrante 4). Código en `src/ir/mod.rs`.
 
-Es una primera versión que dejé armada para poder avanzar con los
-generadores sin esperar al parser. Quien lo termine (Integrante 3) la completa
-y la ajusta. Si cambia la forma del árbol, avisar al Integrante 4 y anotarlo
-en la bitácora.
-
-**Estado tras el analizador (Integrante 3): la forma del árbol no cambió.**
-El parser (`src/frontend/parser.rs`, gramática en `docs/bnf.md`) produce
-exactamente estos tipos. Falta conectarlo al léxico SQLite y a `translate`.
+La forma del árbol acordada inicialmente no cambió. El parser
+(`src/frontend/parser.rs`, gramática en `docs/bnf.md`) produce exactamente
+estos tipos y ya está conectado al léxico SQLite y a `translate`.
 
 ## Qué hay hecho
 
@@ -46,7 +41,8 @@ exactamente estos tipos. Falta conectarlo al léxico SQLite y a `translate`.
    pasado antes que futuro. Con "quién" el verbo concuerda en 3ª singular.
 9. `un` y `una` son artículos: se descartan y no dejan cantidad (señal 1 de
    Ozh: "un mensaje" se transcribe sin número). `uno` y las cifras sí son cantidad.
-10. `ninguna` y `ninguno` se descartan; la negación va en `negated`.
+10. `ninguna` y `ninguno` se descartan y exigen negación verbal; esta va en
+    `negated`. Sin `no`, el parser rechaza la oración en el `Span` del determinante.
 11. Los pronombres átonos `nos`, `te` y `me` van en `object` ("nos escuchan").
     `los` y `las` solo se aceptan duplicados con `a + pronombre`
     ("no los vimos a ustedes"); en ese caso el objeto es el pronombre.
@@ -61,7 +57,8 @@ Las decisiones 7 a 12 están en `docs/bitacora.md` con su prueba.
 ## Estado de lo que faltaba (Integrante 3)
 
 - Producir el árbol desde los tokens del corrector: **hecho** en el parser,
-  con la BNF en `docs/bnf.md`. Pendiente: conectar el léxico real y `translate`.
+  conectado al léxico SQLite y a `translate`, con pruebas extremo a extremo en
+  `tests/frontend_int3_tests.rs`.
 - Completar el sujeto omitido a partir de la morfología verbal: **hecho**
   (regla 7). Depende de la tabla de personas de los pronombres.
 - Posesivo cuando el poseedor es un sustantivo ("el planeta de ellos"):

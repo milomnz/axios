@@ -100,6 +100,22 @@ erDiagram
         text word PK
         text kind
     }
+    es_verb_valence {
+        text semantic_key PK
+        text valence "INTRANSITIVE, TRANSITIVE, COPULAR"
+    }
+    es_pronoun_agreement {
+        text semantic_key PK
+        int person PK
+        text number PK
+        int tacit
+    }
+    es_personal_a {
+        text word PK
+    }
+    es_negative_determiners {
+        text word PK
+    }
 ```
 
 ## Justificacion

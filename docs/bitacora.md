@@ -298,7 +298,7 @@
 
 **Decisión.** (b). El IR conserva `negated = true` y deja la nave sin cantidad. Esto coincide con la señal registrada y evita inventar una representación numérica que no aparece en ella. `ninguno` y `ninguna` se cargan como palabras funcionales, no como números.
 
-**Prueba.** La regla está documentada en `docs/bnf.md` y los datos correspondientes están en `data/espanol_base.txt`; el par `No vimos ninguna nave` de `tests/pares_tests.rs` fija el IR y las salidas esperadas. Queda pendiente una prueba directa del parser cuando el flujo normalizador/lexer esté integrado.
+**Prueba.** La regla está documentada en `docs/bnf.md` y los datos correspondientes están en `data/espanol_base.txt`. `primera_persona_negacion_y_cliticos_llegan_al_ir` prueba `No vimos ninguna nave` por el flujo SQLite real, y `ninguno_sin_no_se_rechaza_en_su_span` comprueba el rechazo sin `no` y su columna exacta, ambos en `tests/frontend_int3_tests.rs`.
 
 ## 2026-11-28 · Integrante 3 · Clíticos como objetos y rechazo de referentes desconocidos
 
@@ -308,7 +308,7 @@
 
 **Decisión.** (b). `te escucho` produce `TU` como objeto. En `no los vimos a ustedes`, el complemento explícito identifica el objeto como `USTEDES` y evita duplicarlo en el IR. Si el referente no puede demostrarse, el parser no lo inventa.
 
-**Prueba.** `te_escucho_prefiere_el_presente_y_el_clitico_es_objeto` en `src/frontend/parser.rs`. La señal 4 de Kethari (`anir ulesh nukorok`) respalda la resolución de `no los vimos a ustedes`. Queda pendiente una prueba directa de ese caso al integrar los tokens del lexer.
+**Prueba.** `te_escucho_prefiere_el_presente_y_el_clitico_es_objeto` en `src/frontend/parser.rs`. La señal 4 de Kethari (`anir ulesh nukorok`) respalda la resolución de `no los vimos a ustedes`, comprobada además por el flujo SQLite real en `primera_persona_negacion_y_cliticos_llegan_al_ir` de `tests/frontend_int3_tests.rs`.
 
 ## 2026-11-28 · Integrante 3 · Cómo se reconoce una pregunta
 
@@ -388,3 +388,13 @@
 **Decision.** (b). Respeta la regla de no codificar vocabulario en Rust, nunca altera palabras validas ni numeros, y reacciona automaticamente a cargas nuevas (`cargar senales_semana2.txt`).
 
 **Prueba.** `corrector_con_sqlite_no_altera_validas_y_corrige_errores` y `corrector_incorpora_cambios_de_semana2_sin_recompilar` en `tests/frontend_int2_tests.rs`.
+
+## 2026-12-01 · Integrante 3 · Verificación integral de morfología y parser
+
+**Problema.** Las pruebas unitarias del parser usaban un léxico simulado y no demostraban que las decisiones morfológicas y sintácticas funcionaran después del normalizador, lexer, corrector y carga real desde SQLite.
+
+**Opciones.** (a) Conservar únicamente pruebas unitarias aisladas. (b) Añadir pruebas de integración que construyan la base inicial, procesen texto español por el frontend real y comparen el IR; incluir además una traducción que alcance generadores y validadores.
+
+**Decisión.** (b). La cobertura integral incluye sujeto tácito, perífrasis de futuro, primera persona plural, negación indefinida, clítico duplicado, posesivo, cantidad, plural, interrogativo de cantidad y error con `Span`. Los determinantes negativos se cargan desde `es_negative_determiners`, sin escribir las palabras españolas dentro del parser.
+
+**Prueba.** Los cinco casos de `tests/frontend_int3_tests.rs` atraviesan SQLite y el frontend real. `translate_ejecuta_parser_generadores_y_validadores` confirma además que el IR producido es aceptado por ambos generadores y validadores.
