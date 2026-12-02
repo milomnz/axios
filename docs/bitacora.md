@@ -336,9 +336,9 @@
 
 **Opciones.** (a) Recortar o aceptar cualquier valor y dejar el fallo a los generadores. (b) Rechazar en el parser toda cantidad superior a 9.999 y asociar cada error al `Span` del token responsable.
 
-**Decisión.** (b). El error se produce antes de construir el IR, por lo que ninguna salida inválida llega a los generadores. Las palabras desconocidas, problemas de concordancia y estructuras incompletas también conservan línea y columna para explicar por qué la entrada no pudo traducirse.
+**Decisión.** (b). El lexer rechaza las cantidades superiores a 9.999 antes de construir el IR; el parser también valida el límite de los tokens que recibe. Las palabras desconocidas, problemas de concordancia y estructuras incompletas también conservan línea y columna para explicar por qué la entrada no pudo traducirse.
 
-**Prueba.** `palabra_desconocida_da_error_con_posicion` en `src/frontend/parser.rs`; la validación de 9.999 está en `parse_sn`. Queda pendiente una prueba extremo a extremo de cantidad fuera de rango, porque el contrato actual de `TokenKind::Number(u16)` y el normalizador deben acordar dónde rechazarla primero.
+**Prueba.** `palabra_desconocida_da_error_con_posicion` en `src/frontend/parser.rs` comprueba un error sintáctico con posición. `lexer_rechaza_entradas_invalidas_con_posicion` comprueba el rechazo de `10000` y su `Span`; `pipeline_completo_frontend_y_translate` comprueba que `diez mil naves` se normaliza a `10000 naves` y se rechaza en el flujo de `translate`, ambas en `tests/frontend_int2_tests.rs`. El par «Llegaron 9999 naves» en `tests/pares_tests.rs` cubre el límite permitido de extremo a extremo.
 
 ## 2026-11-30 · Integrante 3 · Adaptador SQLite como instantánea del léxico vigente
 

@@ -100,15 +100,15 @@ por la prueba integral `posesivo_cantidad_plural_e_interrogativo_se_conservan`.
 | `el` / `él` | `ART` si lo que sigue puede iniciar un `<sn>` sin ser otro artículo; si no, `PRON` (`Es el una criatura`) |
 | `tu` / `tú` | `POSS` si lo que sigue es sustantivo o cantidad; si no, `PRON` |
 | `los` / `la` / `las` | `ART` si lo que sigue es sustantivo o cantidad; `CLITICO` si lo que sigue es verbo. Como clítico solo se acepta con duplicación `a + PRON` (señal 4); sin ella, error explicado, porque no se puede saber si se refiere a ellos o a ustedes y el documento prohíbe inventar |
-| `un`, `una` | siempre `ART`: se descartan y no dejan cantidad (documento, señal 1 de Ozh: «un mensaje» -> `vesh`; Kethari no tiene artículos). `uno` y las cifras sí son cantidad. El par 26 contradice esto: avisar |
+| `un`, `una` | como palabras sueltas son `ART`: se descartan y no dejan cantidad (documento, señal 1 de Ozh: «un mensaje» -> `vesh`; Kethari no tiene artículos). `uno` y las cifras sí son cantidad. El par «Llegó una nave» refleja esta decisión |
 | `llegó`/`llego`, `envió`/`envio`, `escucho` | `analyze` devuelve las lecturas; se elige la que concuerda con el sujeto. Con sujeto tácito y varias lecturas, **presente** (par 28) |
-| `-amos` (presente/pasado) | presente por defecto. El par 19 espera pasado: **conflicto con el oráculo**, avisar |
+| `-amos` (presente/pasado) | presente por defecto cuando no hay información suficiente para distinguirlo. El par «Enviamos dos mensajes» refleja esta decisión |
 
 ## Plural
 
 `NounPhrase.plural` es verdadero si la palabra está en plural. Con cantidad distinta de uno el plural
-se cumple en español de todos modos, y `is_plural()` del IR ya cubre ambos casos. El par 27
-(`¿Dónde están las naves?`) espera `plural: false`, pero el documento dice que Kethari marca `-esh` en todo sustantivo plural: **el par contradice el documento**, avisar.
+se cumple en español de todos modos, y `is_plural()` del IR ya cubre ambos casos. El par
+«¿Dónde están las naves?» marca `plural: true`; Kethari lo representa con el sufijo `-esh`.
 
 ## Lo que sale directamente del documento
 
