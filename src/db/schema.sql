@@ -108,6 +108,11 @@ CREATE TABLE IF NOT EXISTS es_personal_a (
     word TEXT PRIMARY KEY
 );
 
+-- Determinantes negativos que solo son validos junto con negacion verbal.
+CREATE TABLE IF NOT EXISTS es_negative_determiners (
+    word TEXT PRIMARY KEY
+);
+
 -- Señales recibidas. transcription es NULL cuando no hubo transcripcion
 -- (la voz desconocida del dia 6).
 CREATE TABLE IF NOT EXISTS signals (

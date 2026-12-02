@@ -45,6 +45,7 @@ pub enum WordClass {
     /// `semantic_key` del interrogativo.
     Interrogative(String),
     Article,
+    NegativeDeterminer,
     Negation,
     Preposition,
 }
@@ -97,6 +98,7 @@ enum Role {
     Neg,
     Wh(String),
     Art,
+    NegativeDeterminer,
     Poss(Vec<String>),
     Clitic(String),
     Pron(String),
@@ -150,11 +152,12 @@ struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     lex: &'a dyn GrammarLexicon,
+    negative_determiner: Option<Span>,
 }
 
 /// Punto de entrada: tokens corregidos -> IR.
 pub fn parse(tokens: &[Token], lex: &dyn GrammarLexicon) -> Result<Ir, ParseError> {
-    let mut p = Parser { tokens, pos: 0, lex };
+    let mut p = Parser { tokens, pos: 0, lex, negative_determiner: None };
     p.parse_entrada()
 }
 
@@ -303,6 +306,9 @@ impl<'a> Parser<'a> {
         }
         let next_body = self.starts_body(off + 1);
         let next_verb = self.is_verb_word(off + 1);
+        if next_body && cs.iter().any(|c| matches!(c, WordClass::NegativeDeterminer)) {
+            return Role::NegativeDeterminer;
+        }
         if next_body && cs.iter().any(|c| matches!(c, WordClass::Article)) {
             return Role::Art;
         }
@@ -338,6 +344,9 @@ impl<'a> Parser<'a> {
         }
         if cs.iter().any(|c| matches!(c, WordClass::Article)) {
             return Role::Art;
+        }
+        if cs.iter().any(|c| matches!(c, WordClass::NegativeDeterminer)) {
+            return Role::NegativeDeterminer;
         }
         if cs.iter().any(|c| matches!(c, WordClass::Preposition)) {
             return Role::Prep;
@@ -394,7 +403,7 @@ impl<'a> Parser<'a> {
     /// <oracion> ::= [ <sujeto> ] <nucleo> { <complemento> }
     fn parse_oracion(&mut self) -> Result<Oracion, ParseError> {
         let pre = match self.role(0) {
-            Role::Pron(_) | Role::Art | Role::Poss(_) | Role::Num(_) | Role::Noun => {
+            Role::Pron(_) | Role::Art | Role::NegativeDeterminer | Role::Poss(_) | Role::Num(_) | Role::Noun => {
                 Some(self.parse_sujeto()?)
             }
             _ => None,
@@ -414,7 +423,7 @@ impl<'a> Parser<'a> {
                     let sn = self.parse_sn()?;
                     post.push(Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a });
                 }
-                Role::Art | Role::Poss(_) | Role::Num(_) | Role::Noun => {
+                Role::Art | Role::NegativeDeterminer | Role::Poss(_) | Role::Num(_) | Role::Noun => {
                     self.advance(off);
                     let sn = self.parse_sn()?;
                     post.push(Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a });
@@ -515,6 +524,10 @@ impl<'a> Parser<'a> {
         let mut owners: Vec<String> = Vec::new();
         match self.role(0) {
             Role::Art => self.advance(1),
+            Role::NegativeDeterminer => {
+                self.negative_determiner = Some(self.span_here());
+                self.advance(1);
+            }
             Role::Poss(o) => {
                 owners = o;
                 self.advance(1);
@@ -559,6 +572,14 @@ impl<'a> Parser<'a> {
     fn build(&self, d: Draft) -> Result<Ir, ParseError> {
         let Draft { question, adjunct, wh_arg, wh_a, oracion } = d;
         let Oracion { pre, nuc, post } = oracion;
+        if let Some(span) = self.negative_determiner {
+            if !nuc.negated {
+                return Err(ParseError {
+                    span,
+                    message: "«ninguno/ninguna» requiere la negación «no»".to_string(),
+                });
+            }
+        }
         let span = nuc.span;
         let verb_key = self.lex.verb_key(&nuc.readings[0].infinitive).unwrap_or_default();
         let valence = || -> Result<Valence, ParseError> {

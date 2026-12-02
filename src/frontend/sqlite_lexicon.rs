@@ -140,6 +140,12 @@ impl SqliteGrammarLexicon {
         let mut stmt = conn.prepare("SELECT word FROM es_personal_a")?;
         let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
         self.personal_a = rows.collect::<rusqlite::Result<_>>()?;
+        let mut stmt = conn.prepare("SELECT word FROM es_negative_determiners")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        for row in rows {
+            let word = row?;
+            push_unique(self.classes.entry(word).or_default(), WordClass::NegativeDeterminer);
+        }
         Ok(())
     }
 

@@ -71,6 +71,8 @@ FUNCIONAL|si|AFFIRMATION
 FUNCIONAL|ir|AUXILIARY
 FUNCIONAL|ninguna|ARTICLE
 FUNCIONAL|ninguno|ARTICLE
+DETERMINANTE_NEGATIVO|ninguna
+DETERMINANTE_NEGATIVO|ninguno
 
 # Numeros escritos (el normalizador los combina: "dos mil quince" = 2·1000 + 15)
 NUMERAL_ES|cero|0
