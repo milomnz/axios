@@ -113,6 +113,9 @@ erDiagram
     es_personal_a {
         text word PK
     }
+    es_possessive_de {
+        text word PK
+    }
     es_negative_determiners {
         text word PK
     }

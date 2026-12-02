@@ -18,6 +18,7 @@ pertenece cada palabra. Fuente de cada categoría:
 | `NUMERO` | cantidad 0..9999 | token `Number(u16)` del normalizador |
 | `ART`, `NEG`, `PREP_A`, `AUX_IR` | artículo, "no", "a", "ir" | `es_function_words` (ARTICLE, NEGATION, PREPOSITION, AUXILIARY) |
 | `POSS` | mi, tu, su, nuestro... | `FORMA_ES` con nota «posesivo» |
+| `POSESIVO_DE` | enlace de un poseedor pospuesto (`de + PRON`) | `es_possessive_de` |
 | `CLITICO` | nos, te, me; `los`/`las`/`la` solo cuando sigue `a + PRON` | `FORMA_ES` con nota «clitico»; `los`/`la`/`las` también existen como `ARTICLE` |
 | `NINGUNO` | ninguno, ninguna | `es_negative_determiners`; el parser exige `NEG` |
 | `QOPEN`, `QCLOSE`, `EOF` | ¿  ?  fin | `TokenKind` |
@@ -42,7 +43,7 @@ pertenece cada palabra. Fuente de cada categoría:
 
 <complemento>  ::= [ PREP_A ] ( PRON | <sn> )
 
-<sn>           ::= [ ART | POSS | NINGUNO ] [ <cantidad> ] SUST
+<sn>           ::= [ ART | POSS | NINGUNO ] [ <cantidad> ] SUST [ POSESIVO_DE PRON ]
 <cantidad>     ::= NUMERO | WH_CUANTOS
 ```
 
@@ -72,6 +73,8 @@ La gramática solo agrupa. Los papeles sujeto/objeto se asignan al terminar la o
 6. `CLITICO` es siempre el **objeto** (nos -> `NOSOTROS`, te -> `TU`).
 7. Si al final no hay sujeto, se completa con la persona y número del verbo (tabla abajo).
 8. `ART` y `NINGUNO` se descartan. `NINGUNO` exige `NEG` en el núcleo.
+9. `POSESIVO_DE PRON` asigna directamente la clave del pronombre a
+   `NounPhrase.possessor`; no admite un segundo poseedor en el mismo sintagma.
 
 ### Sujeto tácito -> pronombre
 
@@ -116,8 +119,9 @@ se cumple en español de todos modos, y `is_plural()` del IR ya cubre ambos caso
 
 ## Casos fuera de alcance (error claro con `Span`)
 
-Oraciones con más de un verbo, complementos de lugar o tiempo, poseedor sustantivo (`el planeta de
-ellos`), palabras que no están en el léxico (se retienen y se explican, no se inventan), imperfecto.
+Oraciones con más de un verbo, complementos de lugar o tiempo, poseedor sustantivo (`la nave de los
+humanos`), palabras que no están en el léxico (se retienen y se explican, no se inventan), imperfecto.
+`De + pronombre` sí está soportado (`la nave de ustedes`).
 
 ## Decisiones para la bitácora
 
@@ -130,3 +134,4 @@ ellos`), palabras que no están en el léxico (se retienen y se explican, no se 
 7. Imperfecto y perfecto compuesto: no soportados.
 8. `los`/`las` clítico: solo con `a + PRON`; si no, explicación (condición 3 del documento: no se inventa nada).
 9. `ninguna`/`ninguno` -> se descarta y exige `NEG`.
+10. `de + pronombre` -> `NounPhrase.possessor`; `de + sustantivo` queda fuera de alcance.

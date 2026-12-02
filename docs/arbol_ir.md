@@ -61,9 +61,9 @@ Las decisiones 7 a 12 están en `docs/bitacora.md` con su prueba.
   `tests/frontend_int3_tests.rs`.
 - Completar el sujeto omitido a partir de la morfología verbal: **hecho**
   (regla 7). Depende de la tabla de personas de los pronombres.
-- Posesivo cuando el poseedor es un sustantivo ("el planeta de ellos"):
-  **fuera de alcance**. El IR solo admite un pronombre; el parser responde con
-  un error explicado. Pendiente: "de + pronombre" ("la nave de ustedes").
+- Posesivo con `de + pronombre` ("la nave de ustedes"): **hecho**; la clave
+  queda en `NounPhrase.possessor`. Un poseedor sustantivo ("la nave de los
+  humanos") sigue **fuera de alcance**, porque el IR solo admite un pronombre.
 - Preguntas con "cuántos" sobre el sujeto y sobre el objeto: **verificado**.
   `Quantity::Unknown` alcanza (pares "¿Cuántas naves llegaron?" y "¿Cuántos ciclos esperarán?").
 - Oraciones con más de un verbo o con complementos de lugar y tiempo:

@@ -397,4 +397,14 @@
 
 **Decisión.** (b). La cobertura integral incluye sujeto tácito, perífrasis de futuro, primera persona plural, negación indefinida, clítico duplicado, posesivo, cantidad, plural, interrogativo de cantidad y error con `Span`. Los determinantes negativos se cargan desde `es_negative_determiners`, sin escribir las palabras españolas dentro del parser.
 
-**Prueba.** Los cinco casos de `tests/frontend_int3_tests.rs` atraviesan SQLite y el frontend real. `translate_ejecuta_parser_generadores_y_validadores` confirma además que el IR producido es aceptado por ambos generadores y validadores.
+**Prueba.** Los siete casos de `tests/frontend_int3_tests.rs` atraviesan SQLite y el frontend real. `translate_ejecuta_parser_generadores_y_validadores` confirma además que el IR producido es aceptado por ambos generadores y validadores.
+
+## 2026-12-01 · Integrante 3 · Posesivos pospuestos y variantes plurales
+
+**Problema.** Las formas `nuestros`, `sus`, `hogares`, `mundos` y `criaturas` no estaban cargadas. Además, el parser rechazaba `la nave de ustedes`, aunque el IR ya puede guardar un pronombre en `NounPhrase.possessor`.
+
+**Opciones.** (a) Codificar las formas y la palabra `de` directamente en el parser. (b) Agregar las variantes al archivo del español y representar en SQLite qué enlace introduce un pronombre poseedor.
+
+**Decisión.** (b). Las variantes se cargan con `FORMA_ES`. `POSESIVO_DE|de` alimenta `es_possessive_de`, y el parser acepta únicamente `de + pronombre`; un poseedor sustantivo continúa fuera de alcance. No fue necesario cambiar el IR ni los generadores.
+
+**Prueba.** `posesivos_y_plurales_adicionales_se_cargan_desde_sqlite` cubre las formas nuevas. `de_mas_pronombre_se_convierte_en_poseedor` comprueba el IR y el paso por ambos generadores y validadores. `preposicion_personal_no_se_confunde_con_otras_preposiciones` verifica que `de` no se confunda con la `a` personal ni con `en`.
