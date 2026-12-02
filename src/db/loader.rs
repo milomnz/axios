@@ -12,6 +12,7 @@
 //! | FORMA_ES    | clave, palabra, nota                                     |
 //! | FUNCIONAL   | palabra, tipo                                            |
 //! | PERSONAL_A  | palabra                                                   |
+//! | POSESIVO_DE | palabra                                                   |
 //! | DETERMINANTE_NEGATIVO | palabra                                          |
 //! | NUMERAL_ES  | palabra, valor                                           |
 //! | DESINENCIA  | conjugacion, tiempo, persona, numero, terminacion, base  |
@@ -110,7 +111,7 @@ fn classify(text: &str) -> Option<&'static str> {
         Some("SIGNALS")
     } else if has(&["DEDUCCION"]) {
         Some("TEAM")
-    } else if has(&["FORMA_ES", "FUNCIONAL", "PERSONAL_A", "DETERMINANTE_NEGATIVO", "NUMERAL_ES", "DESINENCIA", "IRREGULAR", "VALENCIA", "PRONOMBRE_ES"]) {
+    } else if has(&["FORMA_ES", "FUNCIONAL", "PERSONAL_A", "POSESIVO_DE", "DETERMINANTE_NEGATIVO", "NUMERAL_ES", "DESINENCIA", "IRREGULAR", "VALENCIA", "PRONOMBRE_ES"]) {
         Some("SPANISH")
     } else if has(&["LEXICO", "NUMERO", "REGLA"]) {
         Some("MANUAL")
@@ -182,6 +183,15 @@ impl Ctx<'_> {
                 let n = self
                     .tx
                     .execute("INSERT OR IGNORE INTO es_personal_a (word) VALUES (?1)", [f[1].to_lowercase()])
+                    .map_err(db)?;
+                r.spanish_added += n;
+                Ok(())
+            }
+            "POSESIVO_DE" => {
+                let f = take(f, 2, 2)?;
+                let n = self
+                    .tx
+                    .execute("INSERT OR IGNORE INTO es_possessive_de (word) VALUES (?1)", [f[1].to_lowercase()])
                     .map_err(db)?;
                 r.spanish_added += n;
                 Ok(())

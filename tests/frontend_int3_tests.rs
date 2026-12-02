@@ -124,6 +124,59 @@ fn posesivo_cantidad_plural_e_interrogativo_se_conservan() {
 }
 
 #[test]
+fn posesivos_y_plurales_adicionales_se_cargan_desde_sqlite() {
+    let conn = initial_db();
+
+    let homes = sentence(parse_sqlite(&conn, "Nuestros hogares esperan").unwrap());
+    let Some(Argument::Noun(homes)) = homes.subject else {
+        panic!("se esperaban los hogares como sujeto");
+    };
+    assert_eq!(homes.noun, "HOGAR");
+    assert!(homes.plural);
+    assert_eq!(homes.possessor.as_deref(), Some("NOSOTROS"));
+
+    let Ir::Question(question) = parse_sqlite(&conn, "Cuando vienen sus naves?").unwrap() else {
+        panic!("se esperaba una pregunta");
+    };
+    let Some(Argument::Noun(naves)) = question.sentence.subject else {
+        panic!("se esperaban las naves como sujeto");
+    };
+    assert!(naves.plural);
+    assert_eq!(naves.possessor.as_deref(), Some("USTEDES"));
+
+    for (input, expected) in [("Llegaron mundos", "PLANETA"), ("Llegaron criaturas", "CRIATURA")] {
+        let clause = sentence(parse_sqlite(&conn, input).unwrap());
+        let Some(Argument::Noun(noun)) = clause.subject else {
+            panic!("se esperaba un sujeto nominal para {input}");
+        };
+        assert_eq!(noun.noun, expected);
+        assert!(noun.plural);
+    }
+}
+
+#[test]
+fn de_mas_pronombre_se_convierte_en_poseedor() {
+    let conn = initial_db();
+
+    let Ir::Question(question) =
+        parse_sqlite(&conn, "Donde esta la nave de ustedes?").unwrap()
+    else {
+        panic!("se esperaba una pregunta");
+    };
+    let Some(Argument::Noun(nave)) = question.sentence.subject else {
+        panic!("se esperaba la nave como sujeto");
+    };
+    assert_eq!(nave.noun, "NAVE");
+    assert_eq!(nave.possessor.as_deref(), Some("USTEDES"));
+    assert_eq!(question.adjunct.as_deref(), Some("DONDE"));
+
+    let output = axios_translator::translate(&conn, "Donde esta la nave de ustedes?");
+    assert!(output.record.error_reason.is_none(), "{:?}", output.record.error_reason);
+    assert!(output.record.kethari.valid);
+    assert!(output.record.ozh.valid);
+}
+
+#[test]
 fn ninguno_sin_no_se_rechaza_en_su_span() {
     let conn = initial_db();
     let error = parse_sqlite(&conn, "Vimos ninguna nave").unwrap_err();

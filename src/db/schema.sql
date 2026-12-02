@@ -108,6 +108,12 @@ CREATE TABLE IF NOT EXISTS es_personal_a (
     word TEXT PRIMARY KEY
 );
 
+-- Enlace que introduce un pronombre poseedor despues del sustantivo
+-- ("la nave de ustedes"). Se separa de las otras preposiciones.
+CREATE TABLE IF NOT EXISTS es_possessive_de (
+    word TEXT PRIMARY KEY
+);
+
 -- Determinantes negativos que solo son validos junto con negacion verbal.
 CREATE TABLE IF NOT EXISTS es_negative_determiners (
     word TEXT PRIMARY KEY

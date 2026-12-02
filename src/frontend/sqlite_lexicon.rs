@@ -19,6 +19,7 @@ pub struct SqliteGrammarLexicon {
     classes: HashMap<String, Vec<WordClass>>,
     auxiliaries: HashSet<String>,
     personal_a: HashSet<String>,
+    possessive_de: HashSet<String>,
     valences: HashMap<String, Valence>,
     pronoun_agreement: HashSet<(String, Person, Number)>,
     tacit_pronouns: HashMap<(Person, Number), String>,
@@ -140,6 +141,9 @@ impl SqliteGrammarLexicon {
         let mut stmt = conn.prepare("SELECT word FROM es_personal_a")?;
         let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
         self.personal_a = rows.collect::<rusqlite::Result<_>>()?;
+        let mut stmt = conn.prepare("SELECT word FROM es_possessive_de")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        self.possessive_de = rows.collect::<rusqlite::Result<_>>()?;
         let mut stmt = conn.prepare("SELECT word FROM es_negative_determiners")?;
         let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
         for row in rows {
@@ -223,6 +227,10 @@ impl GrammarLexicon for SqliteGrammarLexicon {
 
     fn is_personal_a(&self, word: &str) -> bool {
         self.personal_a.contains(word)
+    }
+
+    fn is_possessive_de(&self, word: &str) -> bool {
+        self.possessive_de.contains(word)
     }
 
     fn valence(&self, verb_key: &str) -> Option<Valence> {
@@ -373,5 +381,7 @@ mod tests {
         assert!(lex.is_personal_a("al"));
         assert!(!lex.is_personal_a("de"));
         assert!(!lex.is_personal_a("en"));
+        assert!(lex.is_possessive_de("de"));
+        assert!(!lex.is_possessive_de("en"));
     }
 }

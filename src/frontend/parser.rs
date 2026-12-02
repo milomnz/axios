@@ -58,6 +58,8 @@ pub trait GrammarLexicon: VerbLexicon {
     fn is_auxiliary(&self, infinitive: &str) -> bool;
     /// ¿Es la preposición "a" (perífrasis "ir a" y objeto con "a" personal)?
     fn is_personal_a(&self, word: &str) -> bool;
+    /// ¿Introduce un pronombre poseedor después del sustantivo? ("nave de ustedes")
+    fn is_possessive_de(&self, word: &str) -> bool;
     fn valence(&self, verb_key: &str) -> Option<Valence>;
     /// ¿Puede el pronombre ser sujeto de un verbo con esa persona y número?
     /// ("ustedes" concuerda con 3ª plural; "usted" con 3ª singular).
@@ -518,7 +520,7 @@ impl<'a> Parser<'a> {
         Ok(Nucleo { negated, clitic, readings, span })
     }
 
-    /// <sn> ::= [ ART | POSS ] [ <cantidad> ] SUST
+    /// <sn> ::= [ ART | POSS ] [ <cantidad> ] SUST [ POSESIVO_DE PRON ]
     /// <cantidad> ::= NUMERO | WH_CUANTOS
     fn parse_sn(&mut self) -> Result<ParsedSn, ParseError> {
         let mut owners: Vec<String> = Vec::new();
@@ -560,6 +562,29 @@ impl<'a> Parser<'a> {
                 np.plural = plural;
                 if owners.len() == 1 {
                     np.possessor = owners.pop();
+                }
+                if self.word(0).is_some_and(|w| self.lex.is_possessive_de(w)) {
+                    let link_span = self.span_here();
+                    if np.possessor.is_some() || !owners.is_empty() {
+                        return Err(ParseError {
+                            span: link_span,
+                            message: "el sintagma nominal tiene dos poseedores".to_string(),
+                        });
+                    }
+                    self.advance(1);
+                    match self.role(0) {
+                        Role::Pron(key) => {
+                            np.possessor = Some(key);
+                            self.advance(1);
+                        }
+                        _ => {
+                            return Err(ParseError {
+                                span: self.span_here(),
+                                message: "se esperaba un pronombre poseedor después de «de»"
+                                    .to_string(),
+                            });
+                        }
+                    }
                 }
                 Ok(ParsedSn { np, owners })
             }
@@ -870,6 +895,9 @@ mod tests {
         }
         fn is_personal_a(&self, w: &str) -> bool {
             w == "a"
+        }
+        fn is_possessive_de(&self, w: &str) -> bool {
+            w == "de"
         }
         fn valence(&self, key: &str) -> Option<Valence> {
             match key {

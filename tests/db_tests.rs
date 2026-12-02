@@ -46,7 +46,7 @@ fn el_manual_queda_en_la_base() {
     let conn = initial_db();
     assert_eq!(current(&conn, "KETHARI", "NOSOTROS"), ["anul", "anir"]);
     assert_eq!(current(&conn, "OZH", "AGUA"), ["naʔ"]);
-    assert_eq!(current(&conn, "ES", "TU"), ["tu", "usted", "su", "te"]);
+    assert_eq!(current(&conn, "ES", "TU"), ["tu", "usted", "su", "sus", "te"]);
     // Kethari no tiene palabras para 6, 7, 8 ni 9.
     assert!(current(&conn, "KETHARI", "NUM_6").is_empty());
     assert_eq!(current(&conn, "OZH", "NUM_6"), ["sab"]);

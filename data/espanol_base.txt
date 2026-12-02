@@ -35,16 +35,25 @@ FORMA_ES|YO|mi|posesivo
 FORMA_ES|TU|tu|posesivo
 FORMA_ES|NOSOTROS|nuestro|posesivo
 FORMA_ES|NOSOTROS|nuestra|posesivo
+FORMA_ES|NOSOTROS|nuestros|posesivo
+FORMA_ES|NOSOTROS|nuestras|posesivo
 FORMA_ES|EL|su|posesivo ambiguo: tambien ELLOS, TU (usted) y USTEDES
 FORMA_ES|ELLOS|su|posesivo ambiguo
 FORMA_ES|TU|su|posesivo ambiguo (usted)
 FORMA_ES|USTEDES|su|posesivo ambiguo
+FORMA_ES|EL|sus|posesivo ambiguo: tambien ELLOS, TU (usted) y USTEDES
+FORMA_ES|ELLOS|sus|posesivo ambiguo
+FORMA_ES|TU|sus|posesivo ambiguo (usted)
+FORMA_ES|USTEDES|sus|posesivo ambiguo
 FORMA_ES|NAVE|naves|plural
 FORMA_ES|CICLO|ciclos|plural
 FORMA_ES|MENSAJE|mensajes|plural
 FORMA_ES|ESTRELLA|estrellas|plural
 FORMA_ES|LUZ|luces|plural
 FORMA_ES|PAZ|paces|plural
+FORMA_ES|PLANETA|mundos|plural
+FORMA_ES|CRIATURA|criaturas|plural
+FORMA_ES|HOGAR|hogares|plural
 FORMA_ES|YO|me|clitico
 FORMA_ES|TU|te|clitico
 FORMA_ES|NOSOTROS|nos|clitico
@@ -65,6 +74,7 @@ FUNCIONAL|del|PREPOSITION
 FUNCIONAL|en|PREPOSITION
 PERSONAL_A|a
 PERSONAL_A|al
+POSESIVO_DE|de
 FUNCIONAL|no|NEGATION
 FUNCIONAL|y|CONJUNCTION
 FUNCIONAL|si|AFFIRMATION
