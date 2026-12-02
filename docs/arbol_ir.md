@@ -73,13 +73,17 @@ Las decisiones 7 a 12 están en `docs/bitacora.md` con su prueba.
 - Números: sin cambios. El normalizador entrega el valor entero y la
   conversión a cifras de cada lengua la hace el generador.
 
-## Pendientes con el Integrante 4
+## Pares conciliados con el Integrante 4
 
-Tres pares de `tests/pares_tests.rs` no coinciden con la gramática documentada:
+Los tres pares de `tests/pares_tests.rs` se corrigieron para coincidir con el
+parser y la gramática documentada:
 
-- "Llegó una nave": `una` es artículo, no cantidad 1.
-- "¿Dónde están las naves?": el plural no está marcado, y Kethari exige `-esh`.
-- "Enviamos dos mensajes": "enviamos" es ambiguo; el parser da presente.
+- "Llegó una nave": `una` es artículo y no deja cantidad en el IR.
+- "¿Dónde están las naves?": el sustantivo lleva `plural: true` y Kethari usa `-esh`.
+- "Enviamos dos mensajes": la forma es ambigua y el par usa presente, como el parser.
+
+La prueba `cada_frase_en_espanol_recorre_todo_el_flujo` comprueba estos y los
+demás pares desde el texto español hasta las traducciones esperadas.
 
 ## Ejemplos
 
