@@ -328,7 +328,7 @@
 
 **Decisión.** Se implementó provisionalmente (b) para poder producir un IR único con el contrato actual: `visitaron su mundo` asigna el mundo a `ELLOS`. Esta decisión no está demostrada por el manual ni por las señales y deberá revisarse con el equipo antes de la entrega. Si se aplica estrictamente la condición de no inventar, debe sustituirse por (a) o por (c).
 
-**Prueba.** `su_sigue_al_sujeto_omitido` en `src/frontend/parser.rs` demuestra el comportamiento actual; no demuestra que la interpretación lingüística sea la única correcta.
+**Prueba histórica.** La antigua prueba `su_sigue_al_sujeto_omitido` comprobaba ese comportamiento provisional. Fue sustituido por la decisión posterior sobre posesivos ambiguos.
 
 ## 2026-11-30 · Integrante 3 · Límite de cantidades y errores con posición
 
@@ -430,3 +430,13 @@
 **Decisión.** (c). `db::now()` toma la hora actual y, si no es mayor que la última marca de `sources` o `translations`, usa el milisegundo siguiente. (a) depende de la velocidad de la máquina y alarga todo. (b) solo hace el empate menos probable, no imposible. Con (c), "antes" y "después" de una corrección nunca comparten marca, y el orden de las marcas es el orden real de las operaciones.
 
 **Prueba.** `la_hora_nunca_se_repite_ni_retrocede` en `src/db/mod.rs` (cruza segundo, día y año sin depender del reloj) y `la_correccion_de_la_semana_2_versiona_teka`, que pasó 20 ejecuciones seguidas.
+
+## 2026-12-03 · Integrante 3 · Aclaración de posesivos ambiguos
+
+**Problema.** `su` y `sus` pueden referirse a distintos poseedores; ni siquiera la coincidencia con el sujeto permite determinar el referente con certeza.
+
+**Opciones.** (a) Seguir asignando el poseedor según el sujeto o por defecto. (b) Rechazar los casos ambiguos y pedir una aclaración. (c) Extender el IR y la interfaz para conservar y elegir entre varias lecturas.
+
+**Decisión.** (b), por decisión de Samuel: el parser rechaza un posesivo con varias claves posibles y pide una forma explícita, como `el mundo de ellos`. Los posesivos no ambiguos y `de + pronombre` siguen admitidos. Esto evita elegir una interpretación no confirmada, pero limita la aceptación directa de `su planeta`, que el enunciado menciona expresamente; el equipo debe valorar y justificar esa limitación.
+
+**Prueba.** `su_ambiguo_se_rechaza` en `src/frontend/parser.rs` y `posesivos_ambiguos_no_generan_traducciones`, `posesivos_y_plurales_adicionales_se_cargan_desde_sqlite` y `de_mas_pronombre_se_convierte_en_poseedor` en `tests/frontend_int3_tests.rs`.
