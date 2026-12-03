@@ -31,9 +31,23 @@ fn init(conn: Connection) -> Result<Connection> {
     Ok(conn)
 }
 
-/// Hora actual segun SQLite, con milisegundos, en hora local.
+/// Marca de tiempo para una carga o una pregunta: hora local con milisegundos,
+/// siempre estrictamente posterior a la ultima registrada en `sources` y en
+/// `translations`. Si dos operaciones caen en el mismo milisegundo, la segunda
+/// toma el milisegundo siguiente; asi "antes" y "despues" de una correccion
+/// nunca comparten la misma marca, sin depender de esperar con sleep.
 pub(crate) fn now(conn: &Connection) -> Result<String> {
-    Ok(conn.query_row("SELECT strftime('%Y-%m-%d %H:%M:%f', 'now', 'localtime')", [], |r| r.get(0))?)
+    // Se trabaja en milisegundos enteros desde 1970 para sumar 1 sin errores de redondeo.
+    const MS: &str = "CAST(ROUND((julianday(?) - 2440587.5) * 86400000) AS INTEGER)";
+    let sql = format!(
+        "WITH latest(t) AS (SELECT MAX(t) FROM (SELECT loaded_at AS t FROM sources
+                                               UNION ALL SELECT created_at FROM translations)),
+              ms(v) AS (SELECT MAX({clock}, IFNULL({last} + 1, 0)) FROM latest)
+         SELECT strftime('%Y-%m-%d %H:%M:%S', v / 1000, 'unixepoch') || printf('.%03d', v % 1000) FROM ms",
+        clock = MS.replace('?', "'now', 'localtime'"),
+        last = MS.replace('?', "latest.t"),
+    );
+    Ok(conn.query_row(&sql, [], |r| r.get(0))?)
 }
 
 /// Completa una fecha escrita por el usuario hasta el formato de la base.
@@ -103,6 +117,29 @@ pub(crate) fn concept_key(meaning: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_hora_nunca_se_repite_ni_retrocede() {
+        let conn = open_in_memory().unwrap();
+        let first = now(&conn).unwrap();
+        assert_eq!(first.len(), 23, "{first}");
+
+        // Una marca registrada en el futuro obliga a la siguiente a ser 1 ms posterior,
+        // incluso cruzando el cambio de segundo, dia y anio.
+        conn.execute(
+            "INSERT INTO sources (kind, file_name, loaded_at) VALUES ('MANUAL', 'x', '2999-12-31 23:59:59.999')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(now(&conn).unwrap(), "3000-01-01 00:00:00.000");
+
+        conn.execute(
+            "INSERT INTO translations (created_at, raw_input, status) VALUES ('3000-01-01 00:00:00.000', 'x', 'RECEIVED')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(now(&conn).unwrap(), "3000-01-01 00:00:00.001");
+    }
 
     #[test]
     fn completa_fechas() {
