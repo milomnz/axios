@@ -420,3 +420,13 @@
 - «enviamos»: es igual en presente y en pasado. El parser prefiere el presente (regla 8 de `docs/arbol_ir.md`), así que el par queda en presente. Quien quiera el pasado debe escribir «enviamos ayer» o usar otra forma, y eso hoy queda fuera de alcance.
 
 **Prueba.** `cada_frase_en_espanol_recorre_todo_el_flujo` en `tests/pares_tests.rs` pasa las 30 frases por `translate` y compara con las dos traducciones esperadas.
+
+## 2026-12-03 · Integrante 1 · Marcas de tiempo repetidas en el mismo milisegundo
+
+**Problema.** La prueba `la_correccion_de_la_semana_2_versiona_teka` fallaba cuando se ejecutaba sola: la carga inicial y la de la semana 2 recibían el mismo `loaded_at`, porque la hora solo tiene milisegundos. Entonces el instante "antes de la corrección" coincidía con el `valid_from` de la versión nueva, y la consulta histórica devolvía TERRITORIO_RECLAMADO en lugar de TIERRA.
+
+**Opciones.** (a) Esperar con `sleep` entre cargas. (b) Guardar más precisión (microsegundos). (c) Que cada marca sea estrictamente posterior a la última registrada.
+
+**Decisión.** (c). `db::now()` toma la hora actual y, si no es mayor que la última marca de `sources` o `translations`, usa el milisegundo siguiente. (a) depende de la velocidad de la máquina y alarga todo. (b) solo hace el empate menos probable, no imposible. Con (c), "antes" y "después" de una corrección nunca comparten marca, y el orden de las marcas es el orden real de las operaciones.
+
+**Prueba.** `la_hora_nunca_se_repite_ni_retrocede` en `src/db/mod.rs` (cruza segundo, día y año sin depender del reloj) y `la_correccion_de_la_semana_2_versiona_teka`, que pasó 20 ejecuciones seguidas.
