@@ -89,9 +89,12 @@ La gramática solo agrupa. Los papeles sujeto/objeto se asignan al terminar la o
 
 ### Poseedor de `su`
 
-`su` sigue al sujeto de la oración si este es `EL`, `ELLOS`, `TU` o `USTEDES`; en cualquier otro
-caso es `USTEDES`. La convención sigue siendo provisional, pero ya está cubierta
-por la prueba integral `posesivo_cantidad_plural_e_interrogativo_se_conservan`.
+`su` y `sus` tienen varios poseedores posibles en el léxico. La decisión final
+del equipo es rechazar estas formas cuando no hay información suficiente para
+identificar al poseedor y pedir una aclaración mediante `de + pronombre`, por
+ejemplo «el mundo de ellos». Así no se inventa una referencia que el texto no
+proporciona. La forma «su planeta» del enunciado debe aclararse como «el planeta
+de él», «el planeta de ellos» o «el planeta de ustedes» antes de traducirse.
 
 ## Homógrafos y lecturas ambiguas (sin tildes)
 
@@ -126,9 +129,9 @@ humanos`), palabras que no están en el léxico (se retienen y se explican, no s
 ## Decisiones para la bitácora
 
 1. Sujeto tácito 3ª plural -> `ELLOS`.
-2. `su` -> sigue al sujeto; si no, `USTEDES`.
+2. `su`/`sus` ambiguos -> pedir un poseedor explícito con `de + pronombre`.
 3. Lectura preferida ante ambigüedad: concordancia con el sujeto; si no hay, presente.
-4. `-amos` -> presente (par 19 en conflicto).
+4. `-amos` -> presente por defecto (par 19 actualizado).
 5. `un`/`una` -> artículo, se descarta (señal 1 del documento); `uno` y las cifras son cantidad.
 6. Pregunta: con `¿?` o con interrogativo inicial; sin ninguno, afirmación.
 7. Imperfecto y perfecto compuesto: no soportados.

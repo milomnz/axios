@@ -97,7 +97,7 @@ fn primera_persona_negacion_y_cliticos_llegan_al_ir() {
 fn posesivo_cantidad_plural_e_interrogativo_se_conservan() {
     let conn = initial_db();
 
-    let possessive = sentence(parse_sqlite(&conn, "Visitaron su mundo").unwrap());
+    let possessive = sentence(parse_sqlite(&conn, "Visitaron el mundo de ellos").unwrap());
     assert_eq!(possessive.subject, pronoun("ELLOS"));
     let Some(Argument::Noun(world)) = possessive.object else {
         panic!("se esperaba el mundo como objeto");
@@ -135,14 +135,9 @@ fn posesivos_y_plurales_adicionales_se_cargan_desde_sqlite() {
     assert!(homes.plural);
     assert_eq!(homes.possessor.as_deref(), Some("NOSOTROS"));
 
-    let Ir::Question(question) = parse_sqlite(&conn, "Cuando vienen sus naves?").unwrap() else {
-        panic!("se esperaba una pregunta");
-    };
-    let Some(Argument::Noun(naves)) = question.sentence.subject else {
-        panic!("se esperaban las naves como sujeto");
-    };
-    assert!(naves.plural);
-    assert_eq!(naves.possessor.as_deref(), Some("USTEDES"));
+    let error = parse_sqlite(&conn, "Cuando vienen sus naves?").unwrap_err();
+    assert!(error.message.contains("posesivo ambiguo"));
+    assert_eq!(error.span.column, 16); // El normalizador antepone «¿».
 
     for (input, expected) in [("Llegaron mundos", "PLANETA"), ("Llegaron criaturas", "CRIATURA")] {
         let clause = sentence(parse_sqlite(&conn, input).unwrap());
@@ -151,6 +146,17 @@ fn posesivos_y_plurales_adicionales_se_cargan_desde_sqlite() {
         };
         assert_eq!(noun.noun, expected);
         assert!(noun.plural);
+    }
+}
+
+#[test]
+fn posesivos_ambiguos_no_generan_traducciones() {
+    let conn = initial_db();
+    for input in ["Visitaron su mundo", "Cuando vienen sus naves?"] {
+        let out = axios_translator::translate(&conn, input);
+        assert!(out.record.error_reason.as_deref().unwrap().contains("posesivo ambiguo"));
+        assert!(out.record.kethari.output.is_none());
+        assert!(out.record.ozh.output.is_none());
     }
 }
 

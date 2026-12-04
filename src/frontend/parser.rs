@@ -20,7 +20,6 @@ const ADJUNCT_KEYS: [&str; 2] = ["CUANDO", "DONDE"];
 const HOW_MANY_KEY: &str = "CUANTOS";
 const WHO_KEY: &str = "QUIEN";
 /// Poseedor de "su" cuando el sujeto no es un pronombre (decisión de bitácora).
-const DEFAULT_OWNER: &str = "USTEDES";
 
 // ---------- Contrato con el léxico ----------
 
@@ -114,14 +113,12 @@ enum Role {
 struct Item {
     arg: Argument,
     /// Claves candidatas del poseedor cuando "su" es ambiguo; vacío si ya está resuelto.
-    owners: Vec<String>,
     with_a: bool,
 }
 
 #[derive(Debug, Clone)]
 struct ParsedSn {
     np: NounPhrase,
-    owners: Vec<String>,
 }
 
 enum WhArg {
@@ -418,17 +415,17 @@ impl<'a> Parser<'a> {
             match self.role(off) {
                 Role::Pron(k) => {
                     self.advance(off + 1);
-                    post.push(Item { arg: Argument::Pronoun(k), owners: Vec::new(), with_a });
+                    post.push(Item { arg: Argument::Pronoun(k), with_a });
                 }
                 Role::Wh(k) if k.as_str() == HOW_MANY_KEY => {
                     self.advance(off);
                     let sn = self.parse_sn()?;
-                    post.push(Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a });
+                    post.push(Item { arg: Argument::Noun(sn.np), with_a });
                 }
                 Role::Art | Role::NegativeDeterminer | Role::Poss(_) | Role::Num(_) | Role::Noun => {
                     self.advance(off);
                     let sn = self.parse_sn()?;
-                    post.push(Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a });
+                    post.push(Item { arg: Argument::Noun(sn.np), with_a });
                 }
                 _ => break,
             }
@@ -440,10 +437,10 @@ impl<'a> Parser<'a> {
     fn parse_sujeto(&mut self) -> Result<Item, ParseError> {
         if let Role::Pron(k) = self.role(0) {
             self.advance(1);
-            return Ok(Item { arg: Argument::Pronoun(k), owners: Vec::new(), with_a: false });
+            return Ok(Item { arg: Argument::Pronoun(k), with_a: false });
         }
         let sn = self.parse_sn()?;
-        Ok(Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a: false })
+        Ok(Item { arg: Argument::Noun(sn.np), with_a: false })
     }
 
     /// <nucleo> ::= [ NEG ] { CLITICO } ( V | <perifrasis> )
@@ -531,7 +528,14 @@ impl<'a> Parser<'a> {
                 self.advance(1);
             }
             Role::Poss(o) => {
+                if o.iter().any(|owner| owner != &o[0]) {
+                    return Err(ParseError {
+                        span: self.span_here(),
+                        message: "posesivo ambiguo; indique el poseedor con «de él», «de ellos» o «de ustedes»".to_string(),
+                    });
+                }
                 owners = o;
+                owners.dedup();
                 self.advance(1);
             }
             _ => {}
@@ -586,7 +590,7 @@ impl<'a> Parser<'a> {
                         }
                     }
                 }
-                Ok(ParsedSn { np, owners })
+                Ok(ParsedSn { np })
             }
             None => Err(self.unexpected("se esperaba un sustantivo")),
         }
@@ -618,14 +622,14 @@ impl<'a> Parser<'a> {
         let mut object: Option<Item> = nuc
             .clitic
             .clone()
-            .map(|a| Item { arg: a, owners: Vec::new(), with_a: false });
+            .map(|a| Item { arg: a, with_a: false });
 
         // Interrogativo nominal: ocupa el hueco que queda.
         match wh_arg {
             None => {}
             Some(WhArg::Simple(k)) => {
                 let as_subject = k.as_str() == WHO_KEY && !wh_a && valence()? != Valence::Copular;
-                let it = Item { arg: Argument::Wh(k), owners: Vec::new(), with_a: false };
+                let it = Item { arg: Argument::Wh(k), with_a: false };
                 if as_subject {
                     put(&mut subject, it, span, "sujeto")?;
                 } else {
@@ -634,7 +638,7 @@ impl<'a> Parser<'a> {
             }
             Some(WhArg::Many(sn)) => {
                 let as_object = wh_a || valence()? == Valence::Transitive;
-                let it = Item { arg: Argument::Noun(sn.np), owners: sn.owners, with_a: false };
+                let it = Item { arg: Argument::Noun(sn.np), with_a: false };
                 if as_object {
                     put(&mut object, it, span, "objeto")?;
                 } else {
@@ -726,41 +730,15 @@ impl<'a> Parser<'a> {
                 span,
                 message: "no sé qué pronombre corresponde al sujeto omitido".to_string(),
             })?;
-            subject = Some(Item { arg: Argument::Pronoun(k), owners: Vec::new(), with_a: false });
+            subject = Some(Item { arg: Argument::Pronoun(k), with_a: false });
         }
-
-        // "su": sigue al sujeto si es uno de los candidatos; si no, USTEDES.
-        let subject_key: Option<String> = match subject.as_ref().map(|i| &i.arg) {
-            Some(Argument::Pronoun(k)) => Some(k.clone()),
-            _ => None,
-        };
-        let resolve = |it: Item| -> Argument {
-            let Item { arg, owners, .. } = it;
-            match arg {
-                Argument::Noun(mut np) if !owners.is_empty() => {
-                    let pick = match &subject_key {
-                        Some(k) if owners.contains(k) => k.clone(),
-                        _ => {
-                            if owners.iter().any(|o| o.as_str() == DEFAULT_OWNER) {
-                                DEFAULT_OWNER.to_string()
-                            } else {
-                                owners[0].clone()
-                            }
-                        }
-                    };
-                    np.possessor = Some(pick);
-                    Argument::Noun(np)
-                }
-                other => other,
-            }
-        };
 
         let sentence = SemanticSentence {
             tense: chosen.tense,
             negated: nuc.negated,
             verb: verb_key.clone(),
-            subject: subject.map(|i| resolve(i)),
-            object: object.map(|i| resolve(i)),
+            subject: subject.map(|i| i.arg),
+            object: object.map(|i| i.arg),
         };
         if question {
             Ok(Ir::Question(SemanticQuestion { sentence, adjunct }))
@@ -1043,17 +1021,9 @@ mod tests {
     }
 
     #[test]
-    fn su_sigue_al_sujeto_omitido() {
-        let r = run(&["visitaron", "su", "mundo"]).unwrap();
-        let mut mundo = NounPhrase::new("PLANETA");
-        mundo.possessor = Some("ELLOS".to_string());
-        let esperado = Ir::Sentence(sentence(
-            Tense::Past,
-            "VISITAR",
-            pron("ELLOS"),
-            Some(Argument::Noun(mundo)),
-        ));
-        assert_eq!(r, esperado);
+    fn su_ambiguo_se_rechaza() {
+        let error = run(&["visitaron", "su", "mundo"]).unwrap_err();
+        assert!(error.message.contains("posesivo ambiguo"));
     }
 
     #[test]
