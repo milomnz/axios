@@ -89,10 +89,12 @@ La gramática solo agrupa. Los papeles sujeto/objeto se asignan al terminar la o
 
 ### Poseedor de `su`
 
-`su` y `sus` tienen varios poseedores posibles en el léxico. El parser rechaza
-estas formas ambiguas y pide aclarar mediante `de + pronombre`, por ejemplo
-«el mundo de ellos». Esta decisión conservadora limita la aceptación directa de
-«su planeta», ejemplo explícito del enunciado; debe justificarse en la entrega.
+`su` y `sus` tienen varios poseedores posibles en el léxico. La decisión final
+del equipo es rechazar estas formas cuando no hay información suficiente para
+identificar al poseedor y pedir una aclaración mediante `de + pronombre`, por
+ejemplo «el mundo de ellos». Así no se inventa una referencia que el texto no
+proporciona. La forma «su planeta» del enunciado debe aclararse como «el planeta
+de él», «el planeta de ellos» o «el planeta de ustedes» antes de traducirse.
 
 ## Homógrafos y lecturas ambiguas (sin tildes)
 

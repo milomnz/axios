@@ -46,8 +46,10 @@ estos tipos y ya está conectado al léxico SQLite y a `translate`.
 11. Los pronombres átonos `nos`, `te` y `me` van en `object` ("nos escuchan").
     `los` y `las` solo se aceptan duplicados con `a + pronombre`
     ("no los vimos a ustedes"); en ese caso el objeto es el pronombre.
-12. `su` y `sus`, cuando tienen varias claves de poseedor, se rechazan con
-    posición y una solicitud de aclaración; se puede usar `de + pronombre`.
+12. **Decisión final sobre posesivos:** `su` y `sus`, cuando tienen varias claves
+    de poseedor, se rechazan con posición y una solicitud de aclaración; se debe
+    usar `de + pronombre` (por ejemplo, `de ellos`). El parser no elige el sujeto
+    como poseedor por defecto.
 13. Tras el verbo, la valencia del verbo decide si un sintagma nominal es
     sujeto (intransitivo o copulativo) u objeto (transitivo).
 14. "Quién" es el sujeto, salvo con "a quién" o con "ser", donde es objeto.

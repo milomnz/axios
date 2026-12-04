@@ -440,3 +440,13 @@
 **Decisión.** (b), por decisión de Samuel: el parser rechaza un posesivo con varias claves posibles y pide una forma explícita, como `el mundo de ellos`. Los posesivos no ambiguos y `de + pronombre` siguen admitidos. Esto evita elegir una interpretación no confirmada, pero limita la aceptación directa de `su planeta`, que el enunciado menciona expresamente; el equipo debe valorar y justificar esa limitación.
 
 **Prueba.** `su_ambiguo_se_rechaza` en `src/frontend/parser.rs` y `posesivos_ambiguos_no_generan_traducciones`, `posesivos_y_plurales_adicionales_se_cargan_desde_sqlite` y `de_mas_pronombre_se_convierte_en_poseedor` en `tests/frontend_int3_tests.rs`.
+
+## Cierre definitivo de la decisión sobre `su` y `sus`
+
+La entrada anterior queda confirmada como decisión final del equipo: no se
+asigna automáticamente `su` o `sus` al sujeto ni a un poseedor por defecto.
+Cuando hay varias claves posibles, el parser devuelve un error con posición y
+solicita una aclaración explícita (`de él`, `de ellos` o `de ustedes`). La forma
+`de + pronombre` sí se transforma en `NounPhrase.possessor` y los posesivos que
+no son ambiguos continúan aceptándose. Esta política evita inventar información
+semántica y está cubierta por las pruebas de rechazo y de posesivo pospuesto.
