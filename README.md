@@ -72,8 +72,10 @@ cargo test
 
 ## Documentación
 
+- `docs/memoria.md`: memoria del proyecto. Reúne arquitectura, BNF, autómata, modelo de datos, análisis de errores y pruebas, y enlaza el detalle de cada parte.
 - `docs/modelo_datos.md`: diagrama entidad-relación y justificación del modelo de datos.
 - `docs/bitacora.md`: decisiones fechadas, con las alternativas y la prueba de cada una.
 - `docs/bnf.md`: gramática BNF del español que reconoce el analizador sintáctico.
+- `docs/automata_afd.md`: autómata finito determinista del analizador léxico, con su diagrama de estados.
 - `docs/arbol_ir.md`: forma del árbol de representación intermedia.
 - `docs/memoria_traduccion_y_validacion.md`: generadores, validadores, análisis de errores y uso de herramientas de IA.
