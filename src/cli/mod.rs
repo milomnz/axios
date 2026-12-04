@@ -1,6 +1,8 @@
-//! Interfaz de linea de ordenes: traducir, cargar, historial y palabra.
+//! Interfaz de linea de ordenes: traducir, cargar, historial, palabra y retrotraducir.
 
+use crate::backends::Language;
 use crate::db::{self, HistoryEntry, WordReport};
+use crate::reverse::{self, ReverseError};
 use crate::error::Result;
 use std::path::{Path, PathBuf};
 
@@ -9,6 +11,7 @@ const USAGE: &str = "Uso:
   axios cargar <archivo>                  Incorpora un archivo de señales, correcciones o lexico
   axios historial [desde <fecha>]         Lista lo traducido y su resultado
   axios palabra <termino> [en <fecha>]    Lo que se sabe de una palabra (hoy o en esa fecha)
+  axios retrotraducir <kethari|ozh> \"<frase>\"  Pasa una frase de Kethari u Ozh al español
 
 Fechas: AAAA-MM-DD o AAAA-MM-DD HH:MM[:SS[.mmm]]
 Base de datos: axios.db en la carpeta actual, o la ruta de la variable AXIOS_DB";
@@ -19,6 +22,7 @@ pub enum Command {
     Load { path: PathBuf },
     History { since: Option<String> },
     Word { term: String, at: Option<String> },
+    Reverse { language: Language, text: String },
 }
 
 pub fn parse(args: &[String]) -> std::result::Result<Command, String> {
@@ -56,6 +60,19 @@ pub fn parse(args: &[String]) -> std::result::Result<Command, String> {
                 return Err("falta el termino".into());
             }
             Ok(Command::Word { term, at })
+        }
+        "retrotraducir" => {
+            let (lang, words) = rest.split_first().ok_or("se esperaba: retrotraducir <kethari|ozh> \"<frase>\"")?;
+            let language = match lang.to_lowercase().as_str() {
+                "kethari" => Language::Kethari,
+                "ozh" => Language::Ozh,
+                other => return Err(format!("lengua desconocida «{other}»: use kethari u ozh")),
+            };
+            let text = words.join(" ");
+            if text.trim().is_empty() {
+                return Err("falta la frase".into());
+            }
+            Ok(Command::Reverse { language, text })
         }
         other => Err(format!("orden desconocida «{other}»")),
     }
@@ -101,6 +118,26 @@ fn execute(db_path: &Path, command: Command) -> Result<()> {
         }
         Command::Word { term, at } => {
             print_word(&db::word_report(&conn, &term, at.as_deref())?);
+            Ok(())
+        }
+        Command::Reverse { language, text } => back_translate(&conn, language, &text),
+    }
+}
+
+/// Traduccion de regreso al español. Lee la frase con el validador de su lengua;
+/// si es ambigua muestra todas las lecturas, la preferida primero.
+fn back_translate(conn: &rusqlite::Connection, language: Language, text: &str) -> Result<()> {
+    match reverse::to_spanish(conn, language, text) {
+        Ok(readings) => {
+            println!("{}", readings[0]);
+            for other in &readings[1..] {
+                println!("  otra lectura posible: {other}");
+            }
+            Ok(())
+        }
+        Err(ReverseError::Db(e)) => Err(e.into()),
+        Err(e) => {
+            println!("No se pudo pasar al español: {e}");
             Ok(())
         }
     }
@@ -235,5 +272,11 @@ mod tests {
         assert!(parse(&args(&["traducir"])).is_err());
         assert!(parse(&args(&["historial", "ayer"])).is_err());
         assert!(parse(&args(&["borrar"])).is_err());
+        assert_eq!(
+            parse(&args(&["retrotraducir", "Ozh", "ʔasur", "tho", "oruvi", "wem"])).unwrap(),
+            Command::Reverse { language: Language::Ozh, text: "ʔasur tho oruvi wem".into() }
+        );
+        assert!(parse(&args(&["retrotraducir", "klingon", "hola"])).is_err());
+        assert!(parse(&args(&["retrotraducir", "kethari"])).is_err());
     }
 }

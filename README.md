@@ -45,6 +45,7 @@ La base queda en `axios.db`, en la carpeta actual. Para usar otra ruta: `AXIOS_D
 ./target/release/axios historial desde 2026-11-20
 ./target/release/axios palabra teka
 ./target/release/axios palabra teka en "2026-11-20 10:30"
+./target/release/axios retrotraducir ozh "ʔasur tho oruvi wem"
 ```
 
 | Orden | Qué hace |
@@ -53,6 +54,7 @@ La base queda en `axios.db`, en la carpeta actual. Para usar otra ruta: `AXIOS_D
 | `cargar <archivo>` | Incorpora un archivo de señales, correcciones o léxico, sin recompilar |
 | `historial [desde <fecha>]` | Lista lo traducido y con qué resultado |
 | `palabra <término> [en <fecha>]` | Muestra lo que el sistema sabe de una palabra en las tres lenguas, hoy o en esa fecha |
+| `retrotraducir <kethari\|ozh> "<frase>"` | Pasa una frase de Kethari u Ozh al español. Si la frase es ambigua, muestra todas las lecturas |
 
 Las fechas se escriben `AAAA-MM-DD` o `AAAA-MM-DD HH:MM`. La pregunta va entre comillas: sin ellas, la terminal toma el `?` como comodín.
 
@@ -72,3 +74,6 @@ cargo test
 
 - `docs/modelo_datos.md`: diagrama entidad-relación y justificación del modelo de datos.
 - `docs/bitacora.md`: decisiones fechadas, con las alternativas y la prueba de cada una.
+- `docs/bnf.md`: gramática BNF del español que reconoce el analizador sintáctico.
+- `docs/arbol_ir.md`: forma del árbol de representación intermedia.
+- `docs/memoria_traduccion_y_validacion.md`: generadores, validadores, análisis de errores y uso de herramientas de IA.
