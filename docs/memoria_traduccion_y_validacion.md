@@ -114,6 +114,24 @@ preferida primero, en vez de elegir una a ciegas.
 
 ## 9. Uso de herramientas de inteligencia artificial
 
-Pendiente: el enunciado pide declarar aquí el uso de herramientas de
-inteligencia artificial. Falta que el equipo anote que herramientas uso, para
-que consultas y en que partes del código.
+Durante el proyecto utilizamos Claude y ChatGPT/Codex como asistentes de desarrollo.
+Su uso fue de consulta, revisión y apoyo durante la implementación; no se incorporó
+ningún modelo de IA al programa final.
+
+En particular, las herramientas ayudaron a:
+
+- analizar el enunciado y dividir responsabilidades;
+- proponer y revisar la gramática BNF y el contrato del IR;
+- discutir casos ambiguos del español, como `su`, `sus`, `un` y `una`;
+- revisar errores de compilación y fallos de pruebas;
+- sugerir casos de prueba adicionales;
+- organizar la documentación, la bitácora y las guías de sustentación;
+- revisar partes extensas del parser y detectar inconsistencias entre el código,
+  las pruebas y la documentación.
+
+La implementación del parser, incluida su extensión de más de 1.000 líneas, fue
+integrada y adaptada por el equipo. La IA pudo sugerir estructuras, fragmentos o
+correcciones, pero el equipo decidió la gramática, seleccionó las soluciones,
+revisó el código, resolvió los conflictos, ejecutó las pruebas y asumió la
+responsabilidad del resultado final. 
+El sistema final no usa servicios de IA ni conexión de red para traducir.
